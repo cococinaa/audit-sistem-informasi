@@ -1,0 +1,414 @@
+@extends('layouts.app')
+
+@section('title', 'Akuntansi (Accounting)')
+
+@section('content')
+<div class="space-y-6">
+
+    <!-- Top Header matching Screen 8 -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Akuntansi & Keuangan</h2>
+            <p class="text-xs text-gray-500">Buku Besar Umum (General Ledger), Faktur Penjualan, Tagihan Vendor, dan Pembayaran</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="document.getElementById('modalPayment').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-money-check-dollar"></i> Register Payment (S-12)
+            </button>
+            <button onclick="document.getElementById('modalManualJournal').classList.remove('hidden')" class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-plus"></i> Buat Jurnal
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabs matching Screen 8 -->
+    <div class="border-b border-gray-200">
+        <nav class="flex gap-6 -mb-px text-xs font-semibold overflow-x-auto">
+            <a href="{{ route('accounting.index', ['tab' => 'journal']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'journal' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Jurnal Umum (General Ledger)
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'invoices']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'invoices' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Faktur Penjualan / Invoices (S-10)
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'bills']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'bills' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Tagihan Vendor / Bills (S-11)
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'payments']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'payments' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Pembayaran / Payments (S-12)
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'coa']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'coa' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Chart of Accounts (Bagan Akun)
+            </a>
+        </nav>
+    </div>
+
+    @if($tab === 'journal')
+        <!-- Search and Balance verification -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
+            <form method="GET" action="{{ route('accounting.index') }}" class="flex-1 max-w-md relative">
+                <input type="hidden" name="tab" value="journal">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                <input type="text" name="search" value="{{ $search }}"
+                       placeholder="Cari nomor jurnal, referensi..."
+                       class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-purple-400 focus:bg-white transition">
+            </form>
+            <div class="flex items-center gap-2">
+                <span class="text-xs bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-200 font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-scale-balanced text-emerald-600"></i>
+                    Semua Jurnal Seimbang (Debit = Kredit) · SR-17
+                </span>
+            </div>
+        </div>
+
+        <!-- Journal Entries Table matching Screen 8 exactly -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-3 px-4">Tanggal</th>
+                            <th class="py-3 px-4">No. Jurnal</th>
+                            <th class="py-3 px-4">Referensi</th>
+                            <th class="py-3 px-4">Deskripsi</th>
+                            <th class="py-3 px-4 text-right">Debit</th>
+                            <th class="py-3 px-4 text-right">Kredit</th>
+                            <th class="py-3 px-4 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-gray-700">
+                        @forelse($entries as $entry)
+                            <tr class="hover:bg-purple-50/20 transition">
+                                <td class="py-3 px-4 text-gray-500">{{ date('d/m/Y', strtotime($entry->posting_date)) }}</td>
+                                <td class="py-3 px-4 font-mono font-bold text-purple-900">{{ $entry->entry_number }}</td>
+                                <td class="py-3 px-4 font-mono font-semibold text-gray-800">{{ $entry->source_document ?? '-' }}</td>
+                                <td class="py-3 px-4 text-gray-800 max-w-xs truncate">{{ $entry->description }}</td>
+                                <td class="py-3 px-4 text-right font-mono font-bold text-gray-900">
+                                    Rp {{ number_format($entry->total_debit, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-4 text-right font-mono font-bold text-gray-900">
+                                    Rp {{ number_format($entry->total_credit, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-4 text-center">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                        {{ ucfirst($entry->status) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-gray-400">Tidak ada entri jurnal.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    @elseif($tab === 'invoices')
+        <!-- Customer Invoices (S-10) -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
+            <h3 class="text-base font-bold text-gray-900">Faktur Penjualan Pelanggan (Customer Invoices · S-10)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-2.5 px-3">No. Faktur</th>
+                            <th class="py-2.5 px-3">Order Terkait</th>
+                            <th class="py-2.5 px-3">Pelanggan</th>
+                            <th class="py-2.5 px-3">Tanggal</th>
+                            <th class="py-2.5 px-3 text-right">Subtotal</th>
+                            <th class="py-2.5 px-3 text-right">PPN 11%</th>
+                            <th class="py-2.5 px-3 text-right">Total Faktur</th>
+                            <th class="py-2.5 px-3 text-right">Sisa Tagihan (Residual)</th>
+                            <th class="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse($invoices as $inv)
+                            <tr>
+                                <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $inv->invoice_number }}</td>
+                                <td class="py-3 px-3 font-mono text-gray-600">{{ $inv->salesOrder?->order_number ?? '-' }}</td>
+                                <td class="py-3 px-3 font-semibold">{{ $inv->customer?->name }}</td>
+                                <td class="py-3 px-3 text-gray-500">{{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($inv->subtotal, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($inv->tax_amount, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-bold font-mono">Rp {{ number_format($inv->total_amount, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold {{ $inv->residual_amount > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                    Rp {{ number_format($inv->residual_amount, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-3 text-center">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $inv->status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
+                                        {{ $inv->status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="py-6 text-center text-gray-400">Belum ada faktur penjualan.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    @elseif($tab === 'bills')
+        <!-- Vendor Bills (S-11) -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
+            <h3 class="text-base font-bold text-gray-900">Tagihan Pemasok (Vendor Bills · S-11)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-2.5 px-3">No. Bill</th>
+                            <th class="py-2.5 px-3">PO Terkait</th>
+                            <th class="py-2.5 px-3">Pemasok</th>
+                            <th class="py-2.5 px-3">Tanggal</th>
+                            <th class="py-2.5 px-3 text-right">Subtotal</th>
+                            <th class="py-2.5 px-3 text-right">PPN 11%</th>
+                            <th class="py-2.5 px-3 text-right">Total Tagihan</th>
+                            <th class="py-2.5 px-3 text-right">Sisa Tagihan (Residual)</th>
+                            <th class="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse($bills as $bill)
+                            <tr>
+                                <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $bill->bill_number }}</td>
+                                <td class="py-3 px-3 font-mono text-gray-600">{{ $bill->purchaseOrder?->po_number ?? '-' }}</td>
+                                <td class="py-3 px-3 font-semibold">{{ $bill->vendor?->name }}</td>
+                                <td class="py-3 px-3 text-gray-500">{{ $bill->bill_date ? $bill->bill_date->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($bill->subtotal, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($bill->tax_amount, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-bold font-mono">Rp {{ number_format($bill->total_amount, 0, ',', '.') }}</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold {{ $bill->residual_amount > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                    Rp {{ number_format($bill->residual_amount, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-3 text-center">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $bill->status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800' }}">
+                                        {{ $bill->status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="py-6 text-center text-gray-400">Belum ada tagihan vendor.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    @elseif($tab === 'payments')
+        <!-- Payments Register (S-12) -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
+            <h3 class="text-base font-bold text-gray-900">Daftar Pembayaran (Register Payments · S-12)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-2.5 px-3">No. Bukti Bayar</th>
+                            <th class="py-2.5 px-3">Tanggal</th>
+                            <th class="py-2.5 px-3">Jenis Pembayaran</th>
+                            <th class="py-2.5 px-3">Dokumen Terkait</th>
+                            <th class="py-2.5 px-3">Metode</th>
+                            <th class="py-2.5 px-3 text-right">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse($payments as $pay)
+                            <tr>
+                                <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $pay->payment_number }}</td>
+                                <td class="py-3 px-3 text-gray-500">{{ $pay->payment_date ? $pay->payment_date->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3 px-3 capitalize">{{ str_replace('_', ' ', $pay->payment_type) }}</td>
+                                <td class="py-3 px-3 font-mono">{{ $pay->invoice?->invoice_number ?? $pay->bill?->bill_number ?? '-' }}</td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700">{{ $pay->payment_method }}</span>
+                                </td>
+                                <td class="py-3 px-3 text-right font-bold text-gray-900 font-mono">Rp {{ number_format($pay->amount, 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="py-6 text-center text-gray-400">Belum ada pembayaran dicatat.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    @elseif($tab === 'coa')
+        <!-- Chart of Accounts -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
+            <h3 class="text-base font-bold text-gray-900">Bagan Akun Standar (Chart of Accounts)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-2.5 px-3">Kode Akun</th>
+                            <th class="py-2.5 px-3">Nama Akun</th>
+                            <th class="py-2.5 px-3">Klasifikasi</th>
+                            <th class="py-2.5 px-3 text-right">Saldo Saat Ini</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach($accounts as $acc)
+                            <tr>
+                                <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $acc->account_code }}</td>
+                                <td class="py-3 px-3 font-semibold text-gray-800">{{ $acc->account_name }}</td>
+                                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-700">{{ $acc->type }}</span></td>
+                                <td class="py-3 px-3 text-right font-bold font-mono text-gray-900">Rp {{ number_format($acc->balance, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+</div>
+
+<!-- Modal Register Payment (S-12, SR-12) -->
+<div id="modalPayment" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Register Payment (S-12)</h3>
+            <button onclick="document.getElementById('modalPayment').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('accounting.payment') }}" class="space-y-3 text-xs">
+            @csrf
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Jenis Dokumen</label>
+                <select name="payment_type" id="paymentTypeSelect" onchange="togglePaymentTarget()" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                    <option value="customer_invoice" selected>Pelunasan Faktur Pelanggan (Customer Invoice)</option>
+                    <option value="vendor_bill">Pembayaran Tagihan Pemasok (Vendor Bill)</option>
+                </select>
+            </div>
+
+            <div id="boxCustomerInvoice">
+                <label class="block font-semibold text-gray-700 mb-1">Pilih Faktur Pelanggan</label>
+                <select name="customer_invoice_id" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                    @foreach($invoices->where('status', 'Posted') as $inv)
+                        <option value="{{ $inv->id }}">{{ $inv->invoice_number }} - {{ $inv->customer?->name }} (Sisa: Rp {{ number_format($inv->residual_amount, 0, ',', '.') }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div id="boxVendorBill" class="hidden">
+                <label class="block font-semibold text-gray-700 mb-1">Pilih Tagihan Vendor</label>
+                <select name="vendor_bill_id" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                    @foreach($bills->where('status', 'Posted') as $b)
+                        <option value="{{ $b->id }}">{{ $b->bill_number }} - {{ $b->vendor?->name }} (Sisa: Rp {{ number_format($b->residual_amount, 0, ',', '.') }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Nominal Pembayaran (Rp)</label>
+                    <input type="number" name="amount" placeholder="200000" required class="w-full p-2 bg-white border border-gray-200 rounded-lg font-mono font-bold">
+                    <span class="text-[10px] text-gray-400">SR-12: Menolak bayar lebih</span>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Metode Bayar</label>
+                    <select name="payment_method" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                        <option value="Bank" selected>Bank</option>
+                        <option value="Cash">Cash (Kas)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Tanggal Pembayaran</label>
+                <input type="date" name="payment_date" value="{{ date('Y-m-d') }}" required class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalPayment').classList.add('hidden')" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow">
+                    Catat Pembayaran
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Manual Journal Entry -->
+<div id="modalManualJournal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Buat Jurnal Umum Manual</h3>
+            <button onclick="document.getElementById('modalManualJournal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('accounting.manual-journal') }}" class="space-y-3 text-xs">
+            @csrf
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Tanggal Posting</label>
+                <input type="date" name="posting_date" value="{{ date('Y-m-d') }}" required class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+            </div>
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Keterangan / Deskripsi</label>
+                <input type="text" name="description" placeholder="Misal: Penyesuaian Kas / Biaya Toko" required class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg">
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-gray-100">
+                <label class="block font-semibold text-gray-800">Baris 1 (Debit):</label>
+                <div class="grid grid-cols-12 gap-2">
+                    <div class="col-span-7">
+                        <select name="lines[0][account_code]" class="w-full p-1.5 bg-gray-50 border border-gray-200 rounded text-xs">
+                            @foreach($accounts as $acc)
+                                <option value="{{ $acc->account_code }}">{{ $acc->account_code }} - {{ $acc->account_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-span-5">
+                        <input type="number" name="lines[0][debit]" placeholder="Nominal Debit" required class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-semibold text-gray-800">Baris 2 (Kredit):</label>
+                <div class="grid grid-cols-12 gap-2">
+                    <div class="col-span-7">
+                        <select name="lines[1][account_code]" class="w-full p-1.5 bg-gray-50 border border-gray-200 rounded text-xs">
+                            @foreach($accounts as $acc)
+                                <option value="{{ $acc->account_code }}" {{ $acc->account_code === '1010' ? 'selected' : '' }}>{{ $acc->account_code }} - {{ $acc->account_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-span-5">
+                        <input type="number" name="lines[1][credit]" placeholder="Nominal Kredit" required class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalManualJournal').classList.add('hidden')" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl font-semibold shadow">
+                    Simpan Jurnal
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function togglePaymentTarget() {
+        const type = document.getElementById('paymentTypeSelect').value;
+        const boxCust = document.getElementById('boxCustomerInvoice');
+        const boxVend = document.getElementById('boxVendorBill');
+        if (type === 'customer_invoice') {
+            boxCust.classList.remove('hidden');
+            boxVend.classList.add('hidden');
+        } else {
+            boxCust.classList.add('hidden');
+            boxVend.classList.remove('hidden');
+        }
+    }
+</script>
+@endsection

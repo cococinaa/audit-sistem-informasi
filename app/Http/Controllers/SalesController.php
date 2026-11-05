@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Contact;
+use App\Models\CrmLead;
+use App\Models\CustomerInvoice;
+use App\Models\DeliveryOrder;
+use App\Models\Product;
+use App\Models\ProductReturn;
+use App\Models\SalesOrder;
+use App\Services\AuditService;
+use App\Services\InventoryService;
+use App\Services\SalesService;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class SalesController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tab = $request->get('tab', 'orders');
+        $search = $request->get('search');
+
+        $ordersQuery = SalesOrder::with(['customer', 'lines.product'])->latest();
+        if ($search) {
+            $ordersQuery->where('order_number', 'like', "%{$search}%")
+                ->orWhereHas('customer', fn($q) => $q->where('name', 'like', "%{$search}%"));
+        }
+
+        $orders = $ordersQuery->get();
+        $leads = CrmLead::with('customer')->get();
+        $returns = ProductReturn::with('product')->latest()->get();
+        $customers = Contact::where('type', 'customer')->get();
+        $products = Product::all();
+
+        return view('sales.index', compact('orders', 'leads', 'returns', 'customers', 'products', 'tab', 'search'));
+    }
+
+    public function show(int $id)
+    {
+        $order = SalesOrder::with(['customer', 'lines.product', 'deliveryOrders.lines', 'invoices.lines'])->findOrFail($id);
+        $logs = AuditLog::where('document_number', $order->order_number)->latest()->get();
+
+        return view('sales.show', compact('order', 'logs'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'customer_id' => 'required|exists:contacts,id',
+            'order_date' => 'required|date',
+            'payment_terms' => 'required|string',
+            'warehouse_code' => 'required|string',
+            'items' => 'required|array|min:1',
+            'items.*.variant_sku' => 'required|exists:products,variant_sku',
+            'items.*.qty' => 'required|integer|min:1',
+            'items.*.unit_price' => 'nullable|numeric|min:0',
+            'items.*.discount_percent' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        try {
+            $so = SalesService::createQuotation($data, $data['items'], Auth::user());
+            return redirect()->route('sales.show', $so->id)->with('success', "Order {$so->order_number} berhasil dibuat.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+    }
+
+    public function confirm(int $id)
+    {
+        try {
+            $order = SalesService::confirmSalesOrder($id, Auth::user());
+            return redirect()->route('sales.show', $order->id)->with('success', "Pesanan {$order->order_number} berhasil disahkan! Dokumen terkunci dan stok di-reservasi.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function deliver(Request $request, int $id)
+    {
+        $order = SalesOrder::findOrFail($id);
+        $do = $order->deliveryOrders()->where('status', 'Ready')->first();
+        if (!$do) {
+            return back()->with('error', 'Tidak ada Delivery Order yang siap dikirim.');
+        }
+
+        $doneQtys = $request->input('done_qtys', []);
+        if (empty($doneQtys)) {
+            foreach ($do->lines as $line) {
+                $doneQtys[$line->variant_sku] = $line->demand_qty;
+            }
+        }
+
+        try {
+            SalesService::executeDelivery($do->id, $doneQtys, Auth::user());
+            return redirect()->route('sales.show', $order->id)->with('success', "Pengiriman {$do->do_number} berhasil divalidasi! HPP telah diakui.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function invoice(int $id)
+    {
+        $order = SalesOrder::with('lines')->findOrFail($id);
+
+        // Validasi ketat di level controller dengan query database MySQL
+        $totalDelivered = (int) DB::table('sales_order_lines')
+            ->where('sales_order_id', $order->id)
+            ->sum('delivered_qty');
+
+        if ($totalDelivered <= 0) {
+            AuditService::log('REJECT_INVOICE_BEFORE_DELIVERY', 'SalesOrder', $order->order_number, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang", Auth::user());
+            return back()->with('error', 'Faktur gagal dibuat: Barang belum dikeluarkan dari gudang');
+        }
+
+        try {
+            $inv = SalesService::createCustomerInvoiceFromOrder($order, Auth::user());
+            return redirect()->route('sales.show', $order->id)->with('success', "Faktur {$inv->invoice_number} berhasil dibuat dan diposting atas dasar barang terkirim (SR-02).");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function convertLead(Request $request, string $leadCode)
+    {
+        try {
+            $so = SalesService::convertLeadToQuotation($leadCode, Auth::user());
+            return redirect()->route('sales.show', $so->id)->with('success', "Lead {$leadCode} berhasil dikonversi menjadi Quotation {$so->order_number}.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function customerShow(string $id)
+    {
+        $customer = Contact::findOrFail($id);
+        $openOrders = SalesOrder::where('customer_id', $customer->id)->latest()->get();
+        $invoices = CustomerInvoice::where('customer_id', $customer->id)->latest()->get();
+
+        return view('sales.customer_show', compact('customer', 'openOrders', 'invoices'));
+    }
+
+    /**
+     * Alur 4 — Return: Return Inspection → Stock Move / QC-HOLD → Credit Note → Cash Adjustment
+     */
+    public function storeReturn(Request $request)
+    {
+        $data = $request->validate([
+            'origin_reference' => 'required|string|max:50',
+            'pos_order_id'     => 'nullable|exists:pos_orders,id',
+            'variant_sku'      => 'required|exists:products,variant_sku',
+            'qty'              => 'required|integer|min:1',
+            'disposition'      => 'required|in:Resellable,Damaged / Defective',
+        ]);
+
+        try {
+            $return = InventoryService::processReturn($data, Auth::user());
+
+            $msg = $data['disposition'] === 'Resellable'
+                ? "Retur {$return->return_number} berhasil: {$data['qty']} unit kembali ke STORE-BDG. HPP dan Pendapatan dibalik."
+                : "Retur {$return->return_number} berhasil: {$data['qty']} unit masuk QC-HOLD (karantina). Pendapatan dibalik, HPP tidak dibalik.";
+
+            return redirect()->route('sales.index', ['tab' => 'returns'])->with('success', $msg);
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Cancel a Sales Order — releases stock reservations
+     */
+    public function cancel(int $id)
+    {
+        $order = SalesOrder::with('lines')->findOrFail($id);
+
+        if (!in_array($order->status, ['Draft', 'Confirmed'])) {
+            return back()->with('error', 'Hanya pesanan Draft atau Confirmed yang dapat dibatalkan.');
+        }
+
+        try {
+            DB::transaction(function () use ($order) {
+                // Release stock reservations for confirmed orders
+                if ($order->status === 'Confirmed') {
+                    foreach ($order->lines as $line) {
+                        InventoryService::releaseReservation(
+                            $line->variant_sku,
+                            $order->warehouse_code,
+                            $line->qty,
+                            Auth::user()
+                        );
+                    }
+                    // Cancel pending delivery orders
+                    $order->deliveryOrders()->whereIn('status', ['Waiting', 'Ready'])->update(['status' => 'Cancelled']);
+                }
+
+                $order->update(['status' => 'Cancelled', 'locked' => false]);
+
+                AuditService::log(
+                    'ORDER_CANCELLED',
+                    'SalesOrder',
+                    $order->order_number,
+                    "Pesanan {$order->order_number} dibatalkan. Reservasi stok dibebaskan.",
+                    Auth::user()
+                );
+            });
+
+            return redirect()->route('sales.show', $order->id)->with('success', "Pesanan {$order->order_number} berhasil dibatalkan dan reservasi stok dibebaskan.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+}

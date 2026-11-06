@@ -49,6 +49,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('/product/store', [InventoryController::class, 'storeProduct'])->name('product-store');
         Route::post('/transfer', [InventoryController::class, 'transfer'])->name('transfer');
         Route::post('/receive', [InventoryController::class, 'receive'])->name('receive');
+        Route::post('/stock/update', [InventoryController::class, 'updateStock'])->name('stock-update');
     });
 
     // Purchase Module

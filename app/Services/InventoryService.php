@@ -46,12 +46,12 @@ class InventoryService
         $available = $stock->available;
 
         if ($qty > $available) {
-            AuditService::log('REJECT_RESERVATION', 'InventoryStock', $variantSku, "Gagal reservasi: Permintaan {$qty} unit melebihi stok tersedia ({$available} unit) di {$locationCode} (SR-04, SR-10).", $actor);
+            AuditService::trail('REJECT_RESERVATION', 'Inventory', 'InventoryStock', $variantSku, 'reserved', ['available' => $available, 'location' => $locationCode], ['requested' => $qty], "Gagal reservasi: Permintaan {$qty} unit melebihi stok tersedia ({$available} unit) di {$locationCode} (SR-04, SR-10).", $actor);
             throw new Exception("Stok tidak mencukupi untuk reservasi: Tersedia {$available} unit, diminta {$qty} unit di {$locationCode}.");
         }
 
         $stock->increment('reserved', $qty);
-        AuditService::log('STOCK_RESERVED', 'InventoryStock', $variantSku, "Reservasi {$qty} unit di {$locationCode}. On Hand: {$stock->on_hand}, Reserved: {$stock->reserved}, Available: {$stock->available}", $actor);
+        AuditService::trail('STOCK_RESERVED', 'Inventory', 'InventoryStock', $variantSku, 'reserved', ['reserved' => $stock->reserved - $qty, 'location' => $locationCode], ['reserved' => $stock->reserved, 'stock' => $stock->on_hand, 'available' => $stock->available], "Reservasi {$qty} unit di {$locationCode}.", $actor);
         return true;
     }
 
@@ -63,7 +63,7 @@ class InventoryService
         $stock = self::getOrCreateStock($variantSku, $locationCode);
         $newReserved = max(0, $stock->reserved - $qty);
         $stock->update(['reserved' => $newReserved]);
-        AuditService::log('STOCK_RESERVATION_RELEASED', 'InventoryStock', $variantSku, "Pelepasan reservasi {$qty} unit di {$locationCode}. Reserved sekarang: {$newReserved}", $actor);
+        AuditService::trail('STOCK_RESERVATION_RELEASED', 'Inventory', 'InventoryStock', $variantSku, 'reserved', ['reserved' => $stock->reserved + $qty, 'location' => $locationCode], ['reserved' => $newReserved], "Pelepasan reservasi {$qty} unit di {$locationCode}.", $actor);
     }
 
     /**
@@ -83,7 +83,7 @@ class InventoryService
 
         $currentOnHand = $current ? (int)$current->on_hand : 0;
         if ($currentOnHand < $qty) {
-            AuditService::log('REJECT_NEGATIVE_STOCK', 'InventoryStock', $variantSku, "Pengurangan {$qty} unit ditolak: Stok On Hand hanya {$currentOnHand} di {$locationCode} (SR-04).", $actor);
+            AuditService::trail('REJECT_NEGATIVE_STOCK', 'Inventory', 'InventoryStock', $variantSku, 'stock', ['stock' => $currentOnHand, 'location' => $locationCode], ['requested_reduction' => $qty], "Pengurangan {$qty} unit ditolak: Stok On Hand hanya {$currentOnHand} di {$locationCode} (SR-04).", $actor);
             throw new Exception("Transaksi ditolak: Stok tidak mencukupi");
         }
 
@@ -109,7 +109,7 @@ class InventoryService
         }
 
         $stock->refresh();
-        AuditService::log('STOCK_REDUCED', 'InventoryStock', $variantSku, "Pengurangan stok {$qty} unit di {$locationCode}. Sisa On Hand: {$stock->on_hand}", $actor);
+        AuditService::trail('STOCK_REDUCED', 'Inventory', 'InventoryStock', $variantSku, 'on_hand', ['on_hand' => $currentOnHand, 'location' => $locationCode], ['on_hand' => $stock->on_hand, 'location' => $locationCode], "Pengurangan stok {$qty} unit di {$locationCode}.", $actor);
     }
 
     /**
@@ -119,7 +119,7 @@ class InventoryService
     {
         $stock = self::getOrCreateStock($variantSku, $locationCode);
         $stock->increment('on_hand', $qty);
-        AuditService::log('STOCK_ADDED', 'InventoryStock', $variantSku, "Penambahan stok {$qty} unit di {$locationCode}. On Hand baru: {$stock->on_hand}", $actor);
+        AuditService::trail('STOCK_ADDED', 'Inventory', 'InventoryStock', $variantSku, 'on_hand', ['on_hand' => $stock->on_hand - $qty, 'location' => $locationCode], ['on_hand' => $stock->on_hand, 'location' => $locationCode], "Penambahan stok {$qty} unit di {$locationCode}.", $actor);
     }
 
     /**
@@ -133,7 +133,7 @@ class InventoryService
         $sourceStock = self::getOrCreateStock($variantSku, $sourceLocation);
 
         if ($sourceStock->on_hand < $qty) {
-            AuditService::log('REJECT_TRANSFER', 'InternalTransfer', $variantSku, "Transfer {$qty} unit {$variantSku} dari {$sourceLocation} ditolak: On Hand hanya {$sourceStock->on_hand} (SR-04, SR-14).", $actor);
+            AuditService::trail('REJECT_TRANSFER', 'Inventory', 'InternalTransfer', $variantSku, 'on_hand', ['on_hand' => $sourceStock->on_hand, 'location' => $sourceLocation], ['requested' => $qty], "Transfer {$qty} unit {$variantSku} dari {$sourceLocation} ditolak: On Hand hanya {$sourceStock->on_hand} (SR-04, SR-14).", $actor);
             throw new Exception("Transfer ditolak: Lokasi asal {$sourceLocation} hanya memiliki On Hand {$sourceStock->on_hand} unit, diminta {$qty} unit (SR-04, SR-14).");
         }
 
@@ -164,27 +164,12 @@ class InventoryService
                 'status'               => 'Done',
             ]);
 
-            // Audit Trail: catat pergerakan stok antar lokasi (manipulasi data krusial)
-            AuditService::trail(
-                'INTERNAL_TRANSFER_DONE',
-                'Inventory',
-                'InternalTransfer',
-                $transferNumber,
-                'on_hand',
-                [
-                    'source' => $sourceLocation, 'source_on_hand_before' => $srcOnHandBefore,
-                    'target' => $targetLocation, 'target_on_hand_before' => $tgtOnHandBefore,
-                ],
-                [
-                    'source' => $sourceLocation, 'source_on_hand_after' => $srcOnHandBefore - $qty,
-                    'target' => $targetLocation, 'target_on_hand_after' => $tgtOnHandBefore + $qty,
-                    'qty_moved' => $qty, 'standard_cost' => $standardCost, 'total_value' => $totalValue,
-                ],
+            AuditService::trail('INTERNAL_TRANSFER_DONE', 'Inventory', 'InternalTransfer', $transferNumber, 'on_hand',
+                ['source' => $sourceLocation, 'source_on_hand_before' => $srcOnHandBefore, 'target' => $targetLocation, 'target_on_hand_before' => $tgtOnHandBefore],
+                ['source' => $sourceLocation, 'source_on_hand_after' => $srcOnHandBefore - $qty, 'target' => $targetLocation, 'target_on_hand_after' => $tgtOnHandBefore + $qty, 'qty_moved' => $qty, 'standard_cost' => $standardCost, 'total_value' => $totalValue],
                 "Transfer {$qty} unit {$variantSku} senilai Rp " . number_format($totalValue, 0, ',', '.') . " dari {$sourceLocation} ke {$targetLocation}",
                 $actor
             );
-
-            AuditService::log('INTERNAL_TRANSFER_DONE', 'InternalTransfer', $transferNumber, "Transfer {$qty} unit {$variantSku} senilai Rp " . number_format($totalValue, 0, ',', '.') . " dari {$sourceLocation} ke {$targetLocation} selesai. Total perusahaan tetap.", $actor);
 
             return $transfer;
         });
@@ -238,27 +223,13 @@ class InventoryService
             // Post Accounting Journal
             AccountingService::postReturnJournal($return, $actor);
 
-            // Audit Trail: catat retur — perubahan stok + jurnal krusial
-            AuditService::trail(
-                'PRODUCT_RETURN_PROCESSED',
-                'Sales',
-                'ProductReturn',
-                $returnNumber,
-                'disposition',
-                ['stock_before' => 0, 'location' => $targetLocation, 'refund' => 0],
-                [
-                    'stock_after'  => $qty,
-                    'location'     => $targetLocation,
-                    'disposition'  => $disposition,
-                    'refund_amount'=> $refund,
-                    'cost_reversal'=> $costReversal,
-                    'origin'       => $originReference,
-                ],
+            // Audit Trail: catat retur
+            AuditService::trail('PRODUCT_RETURN_PROCESSED', 'Sales', 'ProductReturn', $returnNumber, 'disposition',
+                ['stock_before' => 0, 'location' => $targetLocation],
+                ['stock_after' => $qty, 'location' => $targetLocation, 'disposition' => $disposition, 'refund_amount' => $refund, 'cost_reversal' => $costReversal, 'origin' => $originReference],
                 "Retur {$qty} unit {$variantSku} ({$disposition}). Masuk {$targetLocation}. Refund Rp " . number_format($refund, 0, ',', '.'),
                 $actor
             );
-
-            AuditService::log('RETURN_PROCESSED', 'ProductReturn', $returnNumber, "Retur {$qty} unit {$variantSku} ({$disposition}). Masuk ke {$targetLocation}. Refund: Rp " . number_format($refund, 0, ',', '.'), $actor);
 
             return $return;
         });

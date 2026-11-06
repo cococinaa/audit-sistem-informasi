@@ -38,7 +38,7 @@ class InventoryController extends Controller
         $products = $productsQuery->get();
 
         $locations = WarehouseLocation::all();
-        $stocks = InventoryStock::with(['product', 'location'])->get();
+        $stocks = InventoryStock::with(['product', 'location'])->orderBy('on_hand', 'asc')->get();
         $deliveryOrders = DeliveryOrder::with(['salesOrder.customer', 'lines.product'])->latest()->get();
         $receipts = StockReceipt::with(['purchaseOrder.vendor', 'lines.product'])->latest()->get();
         $transfers = InternalTransfer::with('product')->latest()->get();
@@ -98,6 +98,51 @@ class InventoryController extends Controller
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
+    }
+
+    public function updateStock(Request $request)
+    {
+        $data = $request->validate([
+            'variant_sku'   => 'required|exists:products,variant_sku',
+            'location_code' => 'required|exists:warehouses_locations,location_code',
+            'action'        => 'required|in:add,subtract',
+            'qty'           => 'required|integer|min:1',
+            'reason'        => 'nullable|string|max:255',
+        ]);
+
+        $stock = InventoryStock::where('variant_sku', $data['variant_sku'])
+            ->where('location_code', $data['location_code'])
+            ->firstOrFail();
+
+        $before = $stock->on_hand;
+
+        if ($data['action'] === 'add') {
+            $stock->increment('on_hand', $data['qty']);
+        } else {
+            if ($stock->on_hand - $data['qty'] < 0) {
+                return back()->with('error', "Stok tidak boleh negatif. On Hand saat ini: {$stock->on_hand}");
+            }
+            $stock->decrement('on_hand', $data['qty']);
+        }
+
+        $after = $stock->fresh()->on_hand;
+        $label = $data['action'] === 'add' ? 'STOCK_ADD_MANUAL' : 'STOCK_SUBTRACT_MANUAL';
+        $reason = $data['reason'] ?? '-';
+
+        \App\Services\AuditService::trail(
+            $label,
+            'Inventory',
+            'InventoryStock',
+            "{$data['variant_sku']}@{$data['location_code']}",
+            'on_hand',
+            ['on_hand' => $before, 'location' => $data['location_code']],
+            ['on_hand' => $after, 'location' => $data['location_code']],
+            "Stok diubah manual: {$before} → {$after}. Alasan: {$reason}",
+            Auth::user()
+        );
+
+        return redirect()->route('inventory.index', ['tab' => 'stocks'])
+            ->with('success', "Stok {$data['variant_sku']} di {$data['location_code']} berhasil diperbarui: {$before} → {$after}");
     }
 
     public function receive(Request $request)

@@ -85,7 +85,7 @@ class PurchaseController extends Controller
             ->exists();
 
         if (!$hasValidatedReceipt) {
-            AuditService::log('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'PurchaseOrder', $order->po_number, "Vendor Bill gagal: Tidak ada barang yang diterima", Auth::user());
+            AuditService::trail('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'Purchase', 'VendorBill', $order->po_number, null, null, null, "Vendor Bill gagal: Tidak ada barang yang diterima.", Auth::user());
             return back()->with('error', 'Vendor Bill gagal: Tidak ada barang yang diterima');
         }
 
@@ -94,7 +94,7 @@ class PurchaseController extends Controller
             ->sum('received_accepted_qty');
 
         if ($totalAccepted <= 0) {
-            AuditService::log('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'PurchaseOrder', $order->po_number, "Vendor Bill gagal: Tidak ada barang yang diterima", Auth::user());
+            AuditService::trail('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'Purchase', 'VendorBill', $order->po_number, null, null, null, "Vendor Bill gagal: Tidak ada barang yang diterima.", Auth::user());
             return back()->with('error', 'Vendor Bill gagal: Tidak ada barang yang diterima');
         }
 

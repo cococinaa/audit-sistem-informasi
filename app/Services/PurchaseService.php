@@ -74,7 +74,7 @@ class PurchaseService
                 PurchaseOrderLine::create($pl);
             }
 
-            AuditService::log('PO_CREATED', 'PurchaseOrder', $poNumber, "Purchase Order {$poNumber} dibuat untuk pemasok {$vendor->name}. Nilai: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
+            AuditService::trail('PO_CREATED', 'Purchase', 'PurchaseOrder', $poNumber, 'status', null, ['status' => 'RFQ', 'vendor' => $vendor->name, 'total' => $totalAmount], "Purchase Order {$poNumber} dibuat untuk pemasok {$vendor->name}. Nilai: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
 
             return $po;
         });
@@ -98,7 +98,7 @@ class PurchaseService
             'locked' => true, // SR-08: Locked upon confirm
         ]);
 
-        AuditService::log('PO_CONFIRMED', 'PurchaseOrder', $po->po_number, "Purchase Order {$po->po_number} disetujui dan dikunci (SR-08). Harga dan kuantitas tidak dapat diubah bebas.", $actor);
+        AuditService::trail('PO_CONFIRMED', 'Purchase', 'PurchaseOrder', $po->po_number, 'status', ['status' => 'RFQ', 'locked' => false], ['status' => 'Confirmed', 'locked' => true], "Purchase Order {$po->po_number} disetujui dan dikunci (SR-08).", $actor);
 
         return $po;
     }
@@ -137,7 +137,7 @@ class PurchaseService
 
                 // SR-18 Validation: Accepted + Rejected <= Physical
                 if ($accepted + $rejected > $physical) {
-                    AuditService::log('REJECT_INVALID_RECEIPT_QTY', 'StockReceipt', $receiptNumber, "Penerimaan ditolak: Accepted ({$accepted}) + Rejected ({$rejected}) > Fisik ({$physical}) (SR-18).", $actor);
+                    AuditService::trail('REJECT_INVALID_RECEIPT_QTY', 'Purchase', 'StockReceipt', $receiptNumber, null, ['physical' => $physical], ['accepted' => $accepted, 'rejected' => $rejected], "Penerimaan ditolak: Accepted+Rejected > Fisik (SR-18).", $actor);
                     throw new Exception("Penerimaan tidak valid: Jumlah barang diterima baik ({$accepted}) dan ditolak ({$rejected}) tidak boleh melebihi fisik yang diterima ({$physical}) (SR-18).");
                 }
 
@@ -188,18 +188,7 @@ class PurchaseService
                 // SR-18: Rejected goes to QC-HOLD quarantine (non-sellable tracking)
                 if ($rejected > 0) {
                     InventoryService::addStock($poLine->variant_sku, 'QC-HOLD', $rejected, $actor);
-                    AuditService::trail(
-                        'STOCK_QUARANTINED_REJECTED',
-                        'Inventory',
-                        'InventoryStock',
-                        "{$poLine->variant_sku}@QC-HOLD",
-                        'on_hand',
-                        ['on_hand' => 0, 'location' => 'QC-HOLD'],
-                        ['on_hand' => $rejected, 'location' => 'QC-HOLD'],
-                        "Receipt {$receiptNumber}: {$rejected} unit {$poLine->variant_sku} ditolak QC → karantina QC-HOLD",
-                        $actor
-                    );
-                    AuditService::log('STOCK_QUARANTINED', 'StockReceipt', $receiptNumber, "Barang cacat/reject {$rejected} unit SKU {$poLine->variant_sku} dipindahkan ke area karantina QC-HOLD (SR-18).", $actor);
+                    AuditService::trail('STOCK_QUARANTINED', 'Inventory', 'InventoryStock', "{$poLine->variant_sku}@QC-HOLD", 'on_hand', ['on_hand' => 0], ['on_hand' => $rejected], "Barang cacat/reject {$rejected} unit SKU {$poLine->variant_sku} → karantina QC-HOLD (SR-18).", $actor);
                 }
             }
 
@@ -214,7 +203,7 @@ class PurchaseService
             // Post GRNI clearing journal
             AccountingService::postStockReceipt($receipt, $actor);
 
-            AuditService::log('STOCK_RECEIPT_COMPLETED', 'StockReceipt', $receiptNumber, "Penerimaan & QC selesai. Fisik: {$totalPhysical}, Layak: {$totalAccepted}, Cacat: {$totalRejected}. Nilai Stok Layak: Rp " . number_format($totalAcceptedValue, 0, ',', '.'), $actor);
+            AuditService::trail('STOCK_RECEIPT_COMPLETED', 'Purchase', 'StockReceipt', $receiptNumber, 'status', ['status' => 'Draft'], ['status' => 'Done', 'physical' => $totalPhysical, 'accepted' => $totalAccepted, 'rejected' => $totalRejected, 'accepted_value' => $totalAcceptedValue], "Penerimaan & QC selesai. Fisik: {$totalPhysical}, Layak: {$totalAccepted}, Cacat: {$totalRejected}.", $actor);
 
             return $receipt;
         });
@@ -245,7 +234,7 @@ class PurchaseService
         $receiptRecord = $receiptQuery->latest('id')->first();
 
         if (!$receiptRecord) {
-            AuditService::log('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'PurchaseOrder', $po->po_number, "Vendor Bill gagal: Tidak ada barang yang diterima", $actor);
+            AuditService::trail('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'Purchase', 'VendorBill', $po->po_number, null, null, null, "Vendor Bill gagal: Tidak ada barang yang diterima.", $actor);
             throw new Exception("Vendor Bill gagal: Tidak ada barang yang diterima");
         }
 
@@ -287,7 +276,7 @@ class PurchaseService
         }
 
         if ($billableTotal <= 0) {
-            AuditService::log('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'PurchaseOrder', $po->po_number, "Vendor Bill gagal: Tidak ada barang yang diterima", $actor);
+            AuditService::trail('REJECT_VENDOR_BILL_NO_ACCEPTED_STOCK', 'Purchase', 'VendorBill', $po->po_number, null, null, null, "Vendor Bill gagal: Tidak ada barang yang diterima.", $actor);
             throw new Exception("Vendor Bill gagal: Tidak ada barang yang diterima");
         }
 
@@ -330,7 +319,7 @@ class PurchaseService
             // Post Vendor Bill immediately
             AccountingService::postVendorBill($bill, $actor);
 
-            AuditService::log('VENDOR_BILL_POSTED', 'VendorBill', $billNumber, "Vendor Bill {$billNumber} diterbitkan untuk {$po->vendor->name} berdasarkan three-way match (SR-06). Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
+            AuditService::trail('VENDOR_BILL_POSTED', 'Purchase', 'VendorBill', $billNumber, 'status', ['status' => 'Draft'], ['status' => 'Posted', 'vendor' => $po->vendor->name, 'total' => $totalAmount], "Vendor Bill {$billNumber} diterbitkan untuk {$po->vendor->name} (SR-06). Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
 
             return $bill;
         });

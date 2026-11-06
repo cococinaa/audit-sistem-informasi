@@ -70,7 +70,7 @@ class PosService
             $available = $stock ? max(0, (int)$stock->on_hand - (int)$stock->reserved) : 0;
 
             if ($qty > $available) {
-                AuditService::log('REJECT_POS_OUT_OF_STOCK', 'PosOrder', $sku, "Transaksi ditolak: Stok tidak mencukupi (Permintaan {$qty} unit SKU {$sku} melebihi stok tersedia {$available} unit di {$locationCode})", $actor);
+                AuditService::trail('REJECT_POS_OUT_OF_STOCK', 'POS', 'PosOrder', $sku, 'on_hand', ['available' => $available, 'location' => $locationCode], ['requested' => $qty], "Transaksi ditolak: Stok tidak mencukupi di {$locationCode}.", $actor);
                 throw new Exception("Transaksi ditolak: Stok tidak mencukupi");
             }
         }
@@ -141,7 +141,7 @@ class PosService
                 $session->increment('recorded_cash_idr', $totalAmount);
             }
 
-            AuditService::log('POS_ORDER_COMPLETED', 'PosOrder', $orderNumber, "Penjualan POS tunai berhasil di {$locationCode}. Total: Rp " . number_format($totalAmount, 0, ',', '.') . ". Stok toko dan HPP diperbarui.", $actor);
+            AuditService::trail('POS_ORDER_COMPLETED', 'POS', 'PosOrder', $orderNumber, 'status', null, ['status' => 'paid', 'total' => $totalAmount, 'location' => $locationCode, 'payment_method' => $paymentMethod], "Penjualan POS berhasil di {$locationCode}. Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
 
             return $order;
         });

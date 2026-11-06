@@ -48,7 +48,7 @@ class AccountingService
             ->first();
 
         if ($existing) {
-            AuditService::log('DUPLICATE_POST_ATTEMPT_IGNORED', $referenceType, $sourceDocument, "Percobaan posting ulang dicegah (idempotent). Jurnal {$existing->entry_number} sudah ada.", $actor);
+            AuditService::trail('DUPLICATE_POST_ATTEMPT_IGNORED', 'Accounting', 'JournalEntry', $sourceDocument, null, null, ['entry_number' => $existing->entry_number], "Percobaan posting ulang dicegah (idempotent). Jurnal {$existing->entry_number} sudah ada.", $actor);
             return $existing;
         }
 
@@ -85,7 +85,7 @@ class AccountingService
                 ]);
             }
 
-            AuditService::log('JOURNAL_POSTED', 'JournalEntry', $entryNumber, "Jurnal {$entryNumber} berhasil diposting. Total: Rp " . number_format($totalDebit, 0, ',', '.'), $actor);
+            AuditService::trail('JOURNAL_POSTED', 'Accounting', 'JournalEntry', $entryNumber, 'status', null, ['status' => 'posted', 'total_debit' => $totalDebit, 'total_credit' => $totalCredit], "Jurnal {$entryNumber} berhasil diposting. Total: Rp " . number_format($totalDebit, 0, ',', '.'), $actor);
 
             return $entry;
         });
@@ -137,7 +137,7 @@ class AccountingService
     public static function postCustomerInvoice(CustomerInvoice $invoice, ?User $actor = null): JournalEntry
     {
         if ($actor && !$actor->hasRole(['owner', 'finance'])) {
-            AuditService::log('UNAUTHORIZED_ACTION', 'CustomerInvoice', $invoice->invoice_number, "Role {$actor->role} mencoba memposting Customer Invoice tanpa izin.", $actor);
+            AuditService::trail('UNAUTHORIZED_ACTION', 'Accounting', 'CustomerInvoice', $invoice->invoice_number, null, ['role' => $actor->role], null, "Role {$actor->role} mencoba memposting Customer Invoice tanpa izin.", $actor);
             throw new Exception("Akses ditolak: Hanya Finance atau Owner yang berhak memposting Customer Invoice.");
         }
 
@@ -226,7 +226,7 @@ class AccountingService
     public static function postVendorBill(VendorBill $bill, ?User $actor = null): JournalEntry
     {
         if ($actor && !$actor->hasRole(['owner', 'finance'])) {
-            AuditService::log('UNAUTHORIZED_ACTION', 'VendorBill', $bill->bill_number, "Role {$actor->role} mencoba memposting Vendor Bill tanpa izin.", $actor);
+            AuditService::trail('UNAUTHORIZED_ACTION', 'Accounting', 'VendorBill', $bill->bill_number, null, ['role' => $actor->role], null, "Role {$actor->role} mencoba memposting Vendor Bill tanpa izin.", $actor);
             throw new Exception("Akses ditolak: Hanya Finance atau Owner yang berhak memposting Vendor Bill.");
         }
 
@@ -273,7 +273,7 @@ class AccountingService
     public static function registerPayment(array $data, ?User $actor = null): Payment
     {
         if ($actor && !$actor->hasRole(['owner', 'finance', 'cashier'])) {
-            AuditService::log('UNAUTHORIZED_ACTION', 'Payment', 'NEW_PAYMENT', "Role {$actor->role} mencoba mendaftarkan pembayaran tanpa izin.", $actor);
+            AuditService::trail('UNAUTHORIZED_ACTION', 'Accounting', 'Payment', 'NEW_PAYMENT', null, ['role' => $actor->role], null, "Role {$actor->role} mencoba mendaftarkan pembayaran tanpa izin.", $actor);
             throw new Exception("Akses ditolak: Anda tidak memiliki wewenang untuk mendaftarkan pembayaran.");
         }
 
@@ -287,7 +287,7 @@ class AccountingService
 
             // SR-12: Overpayment check
             if ($amount > (float)$invoice->residual_amount) {
-                AuditService::log('REJECT_OVERPAYMENT', 'CustomerInvoice', $invoice->invoice_number, "Pembayaran Rp " . number_format($amount, 0, ',', '.') . " melebihi sisa tagihan Rp " . number_format($invoice->residual_amount, 0, ',', '.') . " ditolak (SR-12).", $actor);
+                AuditService::trail('REJECT_OVERPAYMENT', 'Accounting', 'CustomerInvoice', $invoice->invoice_number, 'residual_amount', ['residual' => $invoice->residual_amount], ['payment_attempted' => $amount], "Pembayaran Rp " . number_format($amount, 0, ',', '.') . " melebihi sisa tagihan (SR-12).", $actor);
                 throw new Exception("Pembayaran ditolak: Nominal (Rp " . number_format($amount, 0, ',', '.') . ") melebihi sisa tagihan (Rp " . number_format($invoice->residual_amount, 0, ',', '.') . ") tanpa skema uang muka terpisah (SR-12).");
             }
 
@@ -298,7 +298,7 @@ class AccountingService
                 ->where('payment_date', $paymentDate)
                 ->first();
             if ($existingPayment) {
-                AuditService::log('DUPLICATE_PAYMENT_PREVENTED', 'Payment', $existingPayment->payment_number, "Percobaan pembayaran duplikat untuk {$invoice->invoice_number} dicegah.", $actor);
+                AuditService::trail('DUPLICATE_PAYMENT_PREVENTED', 'Accounting', 'Payment', $existingPayment->payment_number, null, null, null, "Percobaan pembayaran duplikat untuk {$invoice->invoice_number} dicegah.", $actor);
                 return $existingPayment;
             }
 
@@ -480,7 +480,7 @@ class AccountingService
         ]);
 
         if (abs($variance) < 0.01) {
-            AuditService::log('POS_SESSION_CLOSED_BALANCED', 'PosSession', $session->session_id, "Sesi POS {$session->session_id} ditutup dengan kas cocok Rp " . number_format($countedCash, 0, ',', '.') . " (Selisih Rp 0).", $actor);
+            AuditService::trail('POS_SESSION_CLOSED_BALANCED', 'POS', 'PosSession', $session->session_id, 'status', ['status' => 'Opened'], ['status' => 'Closed', 'counted_cash' => $countedCash, 'variance' => 0], "Sesi POS {$session->session_id} ditutup dengan kas cocok Rp " . number_format($countedCash, 0, ',', '.'), $actor);
             return null;
         }
 
@@ -513,7 +513,7 @@ class AccountingService
         );
 
         $session->update(['journal_entry_id' => $entry->id]);
-        AuditService::log('POS_SESSION_VARIANCE_RECORDED', 'PosSession', $session->session_id, "Selisih kas tercatat Rp " . number_format($variance, 0, ',', '.') . " dialokasikan ke Akun 6100 (SR-15).", $actor);
+        AuditService::trail('POS_SESSION_VARIANCE_RECORDED', 'POS', 'PosSession', $session->session_id, 'cash_difference_idr', ['variance' => 0], ['variance' => $variance, 'counted_cash' => $countedCash], "Selisih kas Rp " . number_format($variance, 0, ',', '.') . " dialokasikan ke Akun 6100 (SR-15).", $actor);
 
         return $entry;
     }

@@ -47,35 +47,60 @@ return new class extends Migration
         }
 
         // ──────────────────────────────────────────────────────────────
-        // 3. ALTER products — add columns the app needs
-        //    Dosen has: variant_sku, name, size, color, unit, sales_price_idr, cost_idr, default_vendor (FK→contacts_vendors)
-        //    App needs: + default_vendor_id (FK→contacts), category, image_url, timestamps
+        // 3. CREATE products — create if not exists, otherwise ALTER
         // ──────────────────────────────────────────────────────────────
-        $addColIfMissing('products', 'default_vendor_id', "VARCHAR(10) NULL AFTER `default_vendor`");
-        $addColIfMissing('products', 'category', "VARCHAR(100) DEFAULT 'Pakaian' AFTER `default_vendor_id`");
-        $addColIfMissing('products', 'image_url', "VARCHAR(255) NULL AFTER `category`");
-        $addColIfMissing('products', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('products', 'updated_at', "TIMESTAMP NULL");
+        if (!Schema::hasTable('products')) {
+            Schema::create('products', function (Blueprint $table) {
+                $table->string('variant_sku', 30)->primary();
+                $table->string('name');
+                $table->string('size')->nullable();
+                $table->string('color')->nullable();
+                $table->string('unit')->default('pcs');
+                $table->decimal('sales_price_idr', 15, 2)->default(0);
+                $table->decimal('cost_idr', 15, 2)->default(0);
+                $table->string('default_vendor', 10)->nullable();
+                $table->string('default_vendor_id', 10)->nullable();
+                $table->string('category', 100)->default('Pakaian');
+                $table->string('image_url', 255)->nullable();
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('products', 'default_vendor_id', "VARCHAR(10) NULL");
+            $addColIfMissing('products', 'category', "VARCHAR(100) DEFAULT 'Pakaian'");
+            $addColIfMissing('products', 'image_url', "VARCHAR(255) NULL");
+            $addColIfMissing('products', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('products', 'updated_at', "TIMESTAMP NULL");
 
-        // Copy default_vendor → default_vendor_id so the app's relationship works
-        DB::statement('UPDATE products SET default_vendor_id = default_vendor WHERE default_vendor_id IS NULL AND default_vendor IS NOT NULL');
+            if (Schema::hasColumn('products', 'default_vendor')) {
+                DB::statement('UPDATE products SET default_vendor_id = default_vendor WHERE default_vendor_id IS NULL AND default_vendor IS NOT NULL');
+            }
 
-        // Add FK from products.default_vendor_id → contacts.id (only if not exists)
-        try {
-            DB::statement('ALTER TABLE products ADD CONSTRAINT products_default_vendor_id_fk FOREIGN KEY (default_vendor_id) REFERENCES contacts(id) ON DELETE SET NULL');
-        } catch (\Throwable $e) {
-            // FK might already exist
+            try {
+                DB::statement('ALTER TABLE products ADD CONSTRAINT products_default_vendor_id_fk FOREIGN KEY (default_vendor_id) REFERENCES contacts(id) ON DELETE SET NULL');
+            } catch (\Throwable $e) {}
         }
 
         // ──────────────────────────────────────────────────────────────
-        // 4. ALTER warehouses_locations — add usage column and timestamps
-        //    Dosen has: location_code, name, city, usage_type, sellable (varchar Yes/No)
-        //    App needs: + usage (mirror of usage_type), timestamps
+        // 4. CREATE warehouses_locations — create if not exists, otherwise ALTER
         // ──────────────────────────────────────────────────────────────
-        $addColIfMissing('warehouses_locations', 'usage', "VARCHAR(50) NULL AFTER `usage_type`");
-        $addColIfMissing('warehouses_locations', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('warehouses_locations', 'updated_at', "TIMESTAMP NULL");
-        DB::statement('UPDATE warehouses_locations SET `usage` = usage_type WHERE `usage` IS NULL');
+        if (!Schema::hasTable('warehouses_locations')) {
+            Schema::create('warehouses_locations', function (Blueprint $table) {
+                $table->string('location_code', 20)->primary();
+                $table->string('name');
+                $table->string('city')->nullable();
+                $table->string('usage_type', 50)->nullable();
+                $table->string('usage', 50)->nullable();
+                $table->string('sellable', 5)->default('Yes');
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('warehouses_locations', 'usage', "VARCHAR(50) NULL");
+            $addColIfMissing('warehouses_locations', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('warehouses_locations', 'updated_at', "TIMESTAMP NULL");
+            if (Schema::hasColumn('warehouses_locations', 'usage_type')) {
+                DB::statement('UPDATE warehouses_locations SET `usage` = usage_type WHERE `usage` IS NULL');
+            }
+        }
 
         // ──────────────────────────────────────────────────────────────
         // 5. CREATE inventory_stocks — per SKU per location stock tracking
@@ -96,53 +121,69 @@ return new class extends Migration
         }
 
         // ──────────────────────────────────────────────────────────────
-        // 6. ALTER chart_of_accounts — add timestamps
-        //    Dosen has: account_code (PK), account_name, type — no timestamps
+        // 6. CREATE chart_of_accounts — create if not exists
         // ──────────────────────────────────────────────────────────────
-        $addColIfMissing('chart_of_accounts', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('chart_of_accounts', 'updated_at', "TIMESTAMP NULL");
-
-        // ──────────────────────────────────────────────────────────────
-        // 7. ALTER journal_entries — restructure for app compatibility
-        //    Dosen has: journal_id (varchar PK), journal_date, description
-        //    App needs: id (auto PK), entry_number, posting_date, source_document, reference_type, total_debit, total_credit, status, timestamps
-        // ──────────────────────────────────────────────────────────────
-        // Drop FK from journal_entry_lines → journal_entries (on journal_id)
-        try {
-            DB::statement('ALTER TABLE journal_entry_lines DROP FOREIGN KEY journal_entry_lines_ibfk_1');
-        } catch (\Throwable $e) {
-            // FK might not exist or already dropped
-        }
-
-        // Check if id column already exists
-        if (!Schema::hasColumn('journal_entries', 'id')) {
-            DB::statement('ALTER TABLE journal_entries DROP PRIMARY KEY');
-            DB::statement('ALTER TABLE journal_entries ADD COLUMN id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY FIRST');
-            DB::statement('ALTER TABLE journal_entries ADD UNIQUE KEY uk_journal_id (journal_id)');
+        if (!Schema::hasTable('chart_of_accounts')) {
+            Schema::create('chart_of_accounts', function (Blueprint $table) {
+                $table->string('account_code', 10)->primary();
+                $table->string('account_name');
+                $table->string('type')->default('other');
+                $table->timestamps();
+            });
         } else {
-            // Ensure id is BIGINT UNSIGNED to match Laravel's foreignId() (BIGINT UNSIGNED)
-            $col = collect(DB::select("SHOW COLUMNS FROM journal_entries WHERE Field = 'id'"))->first();
-            if ($col && !str_contains(strtolower($col->Type), 'unsigned')) {
-                DB::statement('ALTER TABLE journal_entries MODIFY COLUMN id BIGINT UNSIGNED AUTO_INCREMENT');
-            }
+            $addColIfMissing('chart_of_accounts', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('chart_of_accounts', 'updated_at', "TIMESTAMP NULL");
         }
 
-        $addColIfMissing('journal_entries', 'entry_number', "VARCHAR(50) NULL AFTER `journal_id`");
-        $addColIfMissing('journal_entries', 'posting_date', "DATE NULL AFTER `journal_date`");
-        $addColIfMissing('journal_entries', 'source_document', "VARCHAR(255) NULL AFTER `posting_date`");
-        $addColIfMissing('journal_entries', 'reference_type', "VARCHAR(50) NULL AFTER `source_document`");
-        $addColIfMissing('journal_entries', 'total_debit', "DECIMAL(15,2) DEFAULT 0 AFTER `reference_type`");
-        $addColIfMissing('journal_entries', 'total_credit', "DECIMAL(15,2) DEFAULT 0 AFTER `total_debit`");
-        $addColIfMissing('journal_entries', 'status', "VARCHAR(20) DEFAULT 'posted' AFTER `total_credit`");
-        $addColIfMissing('journal_entries', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('journal_entries', 'updated_at', "TIMESTAMP NULL");
+        // ──────────────────────────────────────────────────────────────
+        // 7. CREATE journal_entries — create if not exists
+        // ──────────────────────────────────────────────────────────────
+        if (!Schema::hasTable('journal_entries')) {
+            Schema::create('journal_entries', function (Blueprint $table) {
+                $table->id();
+                $table->string('journal_id', 50)->nullable()->unique();
+                $table->string('entry_number', 50)->nullable();
+                $table->date('journal_date')->nullable();
+                $table->date('posting_date')->nullable();
+                $table->string('description')->nullable();
+                $table->string('source_document', 255)->nullable();
+                $table->string('reference_type', 50)->nullable();
+                $table->decimal('total_debit', 15, 2)->default(0);
+                $table->decimal('total_credit', 15, 2)->default(0);
+                $table->string('status', 20)->default('posted');
+                $table->timestamps();
+            });
+        } else {
+            // Drop FK from journal_entry_lines if exists
+            try {
+                DB::statement('ALTER TABLE journal_entry_lines DROP FOREIGN KEY journal_entry_lines_ibfk_1');
+            } catch (\Throwable $e) {}
 
-        // Migrate data from dosen columns to app columns
-        DB::statement("UPDATE journal_entries SET entry_number = journal_id WHERE entry_number IS NULL");
-        DB::statement("UPDATE journal_entries SET posting_date = journal_date WHERE posting_date IS NULL");
-        DB::statement("UPDATE journal_entries SET source_document = 'OPENING' WHERE source_document IS NULL");
-        DB::statement("UPDATE journal_entries SET reference_type = 'OPENING' WHERE reference_type IS NULL");
-        DB::statement("UPDATE journal_entries SET status = 'posted' WHERE status IS NULL");
+            if (!Schema::hasColumn('journal_entries', 'id')) {
+                DB::statement('ALTER TABLE journal_entries DROP PRIMARY KEY');
+                DB::statement('ALTER TABLE journal_entries ADD COLUMN id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY FIRST');
+                DB::statement('ALTER TABLE journal_entries ADD UNIQUE KEY uk_journal_id (journal_id)');
+            }
+            $addColIfMissing('journal_entries', 'entry_number', "VARCHAR(50) NULL");
+            $addColIfMissing('journal_entries', 'posting_date', "DATE NULL");
+            $addColIfMissing('journal_entries', 'source_document', "VARCHAR(255) NULL");
+            $addColIfMissing('journal_entries', 'reference_type', "VARCHAR(50) NULL");
+            $addColIfMissing('journal_entries', 'total_debit', "DECIMAL(15,2) DEFAULT 0");
+            $addColIfMissing('journal_entries', 'total_credit', "DECIMAL(15,2) DEFAULT 0");
+            $addColIfMissing('journal_entries', 'status', "VARCHAR(20) DEFAULT 'posted'");
+            $addColIfMissing('journal_entries', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('journal_entries', 'updated_at', "TIMESTAMP NULL");
+
+            if (Schema::hasColumn('journal_entries', 'journal_id')) {
+                DB::statement("UPDATE journal_entries SET entry_number = journal_id WHERE entry_number IS NULL");
+            }
+            if (Schema::hasColumn('journal_entries', 'journal_date')) {
+                DB::statement("UPDATE journal_entries SET posting_date = journal_date WHERE posting_date IS NULL");
+            }
+            DB::statement("UPDATE journal_entries SET source_document = 'OPENING' WHERE source_document IS NULL");
+            DB::statement("UPDATE journal_entries SET reference_type = 'OPENING' WHERE reference_type IS NULL");
+            DB::statement("UPDATE journal_entries SET status = 'posted' WHERE status IS NULL");
+        }
 
         // ──────────────────────────────────────────────────────────────
         // 8. CREATE journal_items — new table (separate from dosen's journal_entry_lines)
@@ -162,60 +203,165 @@ return new class extends Migration
         }
 
         // ──────────────────────────────────────────────────────────────
-        // 9. ALTER pos_sessions — restructure for app compatibility
-        //    Dosen has: session_id (varchar PK), location_code, cashier, status, opening_float_idr, sales_count, cash_balance_idr
-        //    App needs: id (auto PK), cashier_user_id, recorded_cash_idr, counted_cash_idr, cash_difference_idr, closing_notes, journal_entry_id, timestamps
+        // 10. CREATE reference tables — create if not exists (previously dosen-only tables)
         // ──────────────────────────────────────────────────────────────
-        if (!Schema::hasColumn('pos_sessions', 'id')) {
-            DB::statement('ALTER TABLE pos_sessions DROP PRIMARY KEY');
-            DB::statement('ALTER TABLE pos_sessions ADD COLUMN id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY FIRST');
-            DB::statement('ALTER TABLE pos_sessions ADD UNIQUE KEY uk_session_id (session_id)');
+        if (!Schema::hasTable('contacts_customers')) {
+            Schema::create('contacts_customers', function (Blueprint $table) {
+                $table->string('id', 10)->primary();
+                $table->string('name');
+                $table->string('type')->nullable();
+                $table->string('city')->nullable();
+                $table->decimal('credit_limit_idr', 15, 2)->default(0);
+                $table->string('payment_terms')->nullable();
+                $table->timestamps();
+            });
         } else {
-            // Ensure id is BIGINT UNSIGNED to match Laravel's foreignId()
-            $col = collect(DB::select("SHOW COLUMNS FROM pos_sessions WHERE Field = 'id'"))->first();
-            if ($col && !str_contains(strtolower($col->Type), 'unsigned')) {
-                DB::statement('ALTER TABLE pos_sessions MODIFY COLUMN id BIGINT UNSIGNED AUTO_INCREMENT');
+            $addColIfMissing('contacts_customers', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('contacts_customers', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('contacts_vendors')) {
+            Schema::create('contacts_vendors', function (Blueprint $table) {
+                $table->string('id', 10)->primary();
+                $table->string('name');
+                $table->string('city')->nullable();
+                $table->string('payment_terms')->nullable();
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('contacts_vendors', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('contacts_vendors', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('opening_stock')) {
+            Schema::create('opening_stock', function (Blueprint $table) {
+                $table->id();
+                $table->string('variant_sku', 30);
+                $table->integer('wh_jkt_qty')->default(0);
+                $table->integer('store_bdg_qty')->default(0);
+                $table->integer('company_qty')->default(0);
+                $table->decimal('standard_cost_idr', 15, 2)->default(0);
+                $table->decimal('company_standard_value_idr', 15, 2)->default(0);
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('opening_stock', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('opening_stock', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('payment_terms')) {
+            Schema::create('payment_terms', function (Blueprint $table) {
+                $table->string('term_id', 20)->primary();
+                $table->string('description')->nullable();
+                $table->integer('days_after_invoice')->default(0);
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('payment_terms', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('payment_terms', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('existing_documents')) {
+            Schema::create('existing_documents', function (Blueprint $table) {
+                $table->id();
+                $table->string('document_id', 30);
+                $table->string('document_type', 50);
+                $table->string('party_and_lines')->nullable();
+                $table->string('status', 30)->nullable();
+                $table->text('stock_financial_state')->nullable();
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('existing_documents', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('existing_documents', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('vendor_pricelist')) {
+            Schema::create('vendor_pricelist', function (Blueprint $table) {
+                $table->id();
+                $table->string('vendor_id', 10);
+                $table->string('variant_sku', 30);
+                $table->integer('min_qty')->default(1);
+                $table->decimal('purchase_price_idr', 15, 2)->default(0);
+                $table->timestamps();
+            });
+        } else {
+            $addColIfMissing('vendor_pricelist', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('vendor_pricelist', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        if (!Schema::hasTable('tax_rates')) {
+            Schema::create('tax_rates', function (Blueprint $table) {
+                $table->string('tax_id', 20)->primary();
+                $table->string('tax_name');
+                $table->string('formal_rate', 20)->default('12%');
+                $table->string('tax_base_factor', 20)->default('11/12');
+                $table->string('effective_rate', 20)->default('11%');
+                $table->string('rounding')->nullable();
+                $table->timestamps();
+            });
+        } else {
+            try {
+                DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
+                DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
+                DB::statement("ALTER TABLE tax_rates MODIFY effective_rate VARCHAR(20) DEFAULT '11%'");
+            } catch (\Throwable $e) {}
+            $addColIfMissing('tax_rates', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('tax_rates', 'updated_at', "TIMESTAMP NULL");
+        }
+        // ──────────────────────────────────────────────────────────────
+        if (!Schema::hasTable('pos_sessions')) {
+            Schema::create('pos_sessions', function (Blueprint $table) {
+                $table->id();
+                $table->string('session_id', 30)->nullable()->unique();
+                $table->string('location_code', 20)->nullable();
+                $table->string('cashier')->nullable();
+                $table->bigInteger('cashier_user_id')->nullable();
+                $table->string('status')->default('Open');
+                $table->decimal('opening_float_idr', 15, 2)->default(0);
+                $table->decimal('recorded_cash_idr', 15, 2)->default(0);
+                $table->decimal('counted_cash_idr', 15, 2)->default(0);
+                $table->decimal('cash_difference_idr', 15, 2)->default(0);
+                $table->integer('sales_count')->default(0);
+                $table->decimal('cash_balance_idr', 15, 2)->default(0);
+                $table->text('closing_notes')->nullable();
+                $table->bigInteger('journal_entry_id')->nullable();
+                $table->timestamps();
+            });
+        } else {
+            if (!Schema::hasColumn('pos_sessions', 'id')) {
+                DB::statement('ALTER TABLE pos_sessions DROP PRIMARY KEY');
+                DB::statement('ALTER TABLE pos_sessions ADD COLUMN id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY FIRST');
+                DB::statement('ALTER TABLE pos_sessions ADD UNIQUE KEY uk_session_id (session_id)');
+            }
+            $addColIfMissing('pos_sessions', 'cashier_user_id', "BIGINT NULL");
+            $addColIfMissing('pos_sessions', 'recorded_cash_idr', "DECIMAL(15,2) DEFAULT 0");
+            $addColIfMissing('pos_sessions', 'counted_cash_idr', "DECIMAL(15,2) DEFAULT 0");
+            $addColIfMissing('pos_sessions', 'cash_difference_idr', "DECIMAL(15,2) DEFAULT 0");
+            $addColIfMissing('pos_sessions', 'closing_notes', "TEXT NULL");
+            $addColIfMissing('pos_sessions', 'journal_entry_id', "BIGINT NULL");
+            $addColIfMissing('pos_sessions', 'created_at', "TIMESTAMP NULL");
+            $addColIfMissing('pos_sessions', 'updated_at', "TIMESTAMP NULL");
+        }
+
+        // ──────────────────────────────────────────────────────────────
+        // 10. ALTER dosen reference tables — add timestamps (skip if table doesn't exist)
+        // ──────────────────────────────────────────────────────────────
+        foreach (['contacts_customers', 'contacts_vendors', 'opening_stock', 'payment_terms', 'existing_documents', 'vendor_pricelist', 'tax_rates'] as $refTable) {
+            if (Schema::hasTable($refTable)) {
+                $addColIfMissing($refTable, 'created_at', "TIMESTAMP NULL");
+                $addColIfMissing($refTable, 'updated_at', "TIMESTAMP NULL");
             }
         }
 
-        $addColIfMissing('pos_sessions', 'cashier_user_id', "BIGINT NULL AFTER `cashier`");
-        $addColIfMissing('pos_sessions', 'recorded_cash_idr', "DECIMAL(15,2) DEFAULT 0 AFTER `opening_float_idr`");
-        $addColIfMissing('pos_sessions', 'counted_cash_idr', "DECIMAL(15,2) DEFAULT 0 AFTER `recorded_cash_idr`");
-        $addColIfMissing('pos_sessions', 'cash_difference_idr', "DECIMAL(15,2) DEFAULT 0 AFTER `counted_cash_idr`");
-        $addColIfMissing('pos_sessions', 'closing_notes', "TEXT NULL AFTER `cash_difference_idr`");
-        $addColIfMissing('pos_sessions', 'journal_entry_id', "BIGINT NULL AFTER `closing_notes`");
-        $addColIfMissing('pos_sessions', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('pos_sessions', 'updated_at', "TIMESTAMP NULL");
-
-        // ──────────────────────────────────────────────────────────────
-        // 10. ALTER dosen reference tables — add timestamps for seeder compatibility
-        // ──────────────────────────────────────────────────────────────
-        $addColIfMissing('contacts_customers', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('contacts_customers', 'updated_at', "TIMESTAMP NULL");
-        $addColIfMissing('contacts_vendors', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('contacts_vendors', 'updated_at', "TIMESTAMP NULL");
-        $addColIfMissing('opening_stock', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('opening_stock', 'updated_at', "TIMESTAMP NULL");
-        $addColIfMissing('payment_terms', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('payment_terms', 'updated_at', "TIMESTAMP NULL");
-        $addColIfMissing('existing_documents', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('existing_documents', 'updated_at', "TIMESTAMP NULL");
-
-        // vendor_pricelist: just add timestamps (keep dosen's composite PK as-is)
-        // App uses DB::table() for vendor_pricelist, not an Eloquent model, so no need for auto-increment id
-        $addColIfMissing('vendor_pricelist', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('vendor_pricelist', 'updated_at', "TIMESTAMP NULL");
-
         // tax_rates: change decimal columns to varchar for seeder compatibility
-        try {
-            DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
-            DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
-            DB::statement("ALTER TABLE tax_rates MODIFY effective_rate VARCHAR(20) DEFAULT '11%'");
-        } catch (\Throwable $e) {
-            // Column types might already be changed
+        if (Schema::hasTable('tax_rates')) {
+            try {
+                DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
+                DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
+                DB::statement("ALTER TABLE tax_rates MODIFY effective_rate VARCHAR(20) DEFAULT '11%'");
+            } catch (\Throwable $e) {}
         }
-        $addColIfMissing('tax_rates', 'created_at', "TIMESTAMP NULL");
-        $addColIfMissing('tax_rates', 'updated_at', "TIMESTAMP NULL");
 
         // ──────────────────────────────────────────────────────────────
         // 11. CREATE operational tables (all new — don't exist in dosen's DB)

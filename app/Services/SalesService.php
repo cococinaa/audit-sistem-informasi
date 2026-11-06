@@ -30,7 +30,7 @@ class SalesService
 
         // Idempotency: If already converted, return existing quote (T-08)
         if ($lead->sales_order_id && $lead->salesOrder) {
-            AuditService::log('DUPLICATE_LEAD_CONVERSION_PREVENTED', 'CrmLead', $lead->lead_code, "Percobaan konversi berulang LEAD {$lead->lead_code} dicegah. Dokumen Quotation {$lead->salesOrder->order_number} sudah ada.", $actor);
+            AuditService::trail('DUPLICATE_LEAD_CONVERSION_PREVENTED', 'Sales', 'CrmLead', $lead->lead_code, null, null, null, "Percobaan konversi berulang LEAD {$lead->lead_code} dicegah. Dokumen Quotation {$lead->salesOrder->order_number} sudah ada.", $actor);
             return $lead->salesOrder;
         }
 
@@ -83,7 +83,7 @@ class SalesService
                 'sales_order_id' => $so->id,
             ]);
 
-            AuditService::log('LEAD_CONVERTED', 'CrmLead', $lead->lead_code, "Lead {$lead->lead_code} berhasil dikonversi ke Quotation {$orderNumber} untuk {$customer->name}.", $actor);
+            AuditService::trail('LEAD_CONVERTED', 'Sales', 'CrmLead', $lead->lead_code, 'stage', ['stage' => $lead->stage], ['stage' => 'Proposal', 'sales_order' => $orderNumber], "Lead {$lead->lead_code} dikonversi ke Quotation {$orderNumber} untuk {$customer->name}.", $actor);
 
             return $so;
         });
@@ -150,7 +150,7 @@ class SalesService
                 SalesOrderLine::create($pl);
             }
 
-            AuditService::log('QUOTATION_CREATED', 'SalesOrder', $orderNumber, "Quotation {$orderNumber} dibuat untuk {$customer->name}. Nilai: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
+            AuditService::trail('QUOTATION_CREATED', 'Sales', 'SalesOrder', $orderNumber, 'status', null, ['status' => 'Draft', 'customer' => $customer->name, 'total' => $totalAmount], "Quotation {$orderNumber} dibuat untuk {$customer->name}. Nilai: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
 
             return $so;
         });
@@ -175,7 +175,7 @@ class SalesService
         foreach ($order->lines as $line) {
             if ($line->discount_percent > 10) {
                 if (!$actor || !$actor->isOwner()) {
-                    AuditService::log('REJECT_DISCOUNT_NO_APPROVAL', 'SalesOrder', $order->order_number, "Diskon {$line->discount_percent}% pada SKU {$line->variant_sku} melebihi 10% tanpa persetujuan Owner (SR-07).", $actor);
+                    AuditService::trail('REJECT_DISCOUNT_NO_APPROVAL', 'Sales', 'SalesOrder', $order->order_number, 'discount_percent', ['discount' => $line->discount_percent, 'sku' => $line->variant_sku], null, "Diskon {$line->discount_percent}% melebihi 10% tanpa persetujuan Owner (SR-07).", $actor);
                     throw new Exception("Konfirmasi diblok: Diskon per baris ({$line->discount_percent}%) melebihi 10% dan memerlukan persetujuan Owner sebelum konfirmasi (SR-07).");
                 }
             }
@@ -186,7 +186,7 @@ class SalesService
         $currentUntaxed = (float)$order->subtotal;
         if ($customer->wouldExceedCreditLimit($currentUntaxed)) {
             $exposure = $customer->credit_exposure + $currentUntaxed;
-            AuditService::log('REJECT_CREDIT_LIMIT_EXCEEDED', 'SalesOrder', $order->order_number, "Pesanan diblok: Total Credit Exposure Rp " . number_format($exposure, 0, ',', '.') . " melebihi Credit Limit Rp " . number_format($customer->credit_limit_idr, 0, ',', '.') . " (SR-09).", $actor);
+            AuditService::trail('REJECT_CREDIT_LIMIT_EXCEEDED', 'Sales', 'SalesOrder', $order->order_number, 'credit_exposure', ['credit_limit' => $customer->credit_limit_idr, 'current_exposure' => $customer->credit_exposure], ['would_be_exposure' => $exposure], "Pesanan diblok: Credit Exposure melebihi Credit Limit (SR-09).", $actor);
             throw new Exception("Konfirmasi diblok: Credit Exposure pelanggan akan menjadi Rp " . number_format($exposure, 0, ',', '.') . ", melebihi Credit Limit Rp " . number_format($customer->credit_limit_idr, 0, ',', '.') . " (SR-09).");
         }
 
@@ -236,7 +236,7 @@ class SalesService
                 ]);
             }
 
-            AuditService::log('ORDER_CONFIRMED', 'SalesOrder', $order->order_number, "Pesanan disahkan & dikunci (SR-08). Reservasi stok berhasil (SR-10). DO {$doNumber} dibuat.", $actor);
+            AuditService::trail('ORDER_CONFIRMED', 'Sales', 'SalesOrder', $order->order_number, 'status', ['status' => 'Draft'], ['status' => 'Confirmed', 'locked' => true, 'do_number' => $doNumber], "Pesanan {$order->order_number} disahkan & dikunci (SR-08). DO {$doNumber} dibuat.", $actor);
 
             return $order;
         });
@@ -271,7 +271,7 @@ class SalesService
                 $actualAvailableForThisOrder = $stock ? $stock->on_hand : 0;
 
                 if ($doneQty > $actualAvailableForThisOrder) {
-                    AuditService::log('REJECT_OVER_DELIVERY', 'DeliveryOrder', $do->do_number, "Pengiriman {$doneQty} unit {$line->variant_sku} melebihi stok fisik ({$actualAvailableForThisOrder} unit) di {$do->location_code} (SR-04).", $actor);
+                    AuditService::trail('REJECT_OVER_DELIVERY', 'Inventory', 'DeliveryOrder', $do->do_number, 'done_qty', ['available' => $actualAvailableForThisOrder, 'sku' => $line->variant_sku], ['requested' => $doneQty], "Pengiriman ditolak: Stok fisik tidak mencukupi (SR-04).", $actor);
                     throw new Exception("Pengiriman ditolak: Stok fisik tidak mencukupi untuk {$line->variant_sku} (Stok: {$actualAvailableForThisOrder}, Diminta: {$doneQty}) di {$do->location_code}.");
                 }
 
@@ -281,17 +281,10 @@ class SalesService
                 // Reduce stock and release reservation
                 InventoryService::reduceStock($line->variant_sku, $do->location_code, $doneQty, true, $actor);
 
-                // Audit Trail: catat pengurangan stok akibat pengiriman
-                AuditService::trail(
-                    'STOCK_REDUCED_DELIVERY',
-                    'Inventory',
-                    'InventoryStock',
-                    "{$line->variant_sku}@{$do->location_code}",
-                    'on_hand',
+                AuditService::trail('STOCK_REDUCED_DELIVERY', 'Inventory', 'InventoryStock', "{$line->variant_sku}@{$do->location_code}", 'on_hand',
                     ['on_hand' => $actualAvailableForThisOrder, 'location' => $do->location_code],
                     ['on_hand' => $actualAvailableForThisOrder - $doneQty, 'location' => $do->location_code],
-                    "DO {$do->do_number}: -{$doneQty} unit {$line->variant_sku} keluar gudang",
-                    $actor
+                    "DO {$do->do_number}: -{$doneQty} unit {$line->variant_sku} keluar gudang", $actor
                 );
 
                 // Update SalesOrderLine delivered_qty
@@ -335,7 +328,7 @@ class SalesService
                     DeliveryOrderLine::create($bol);
                 }
 
-                AuditService::log('BACKORDER_CREATED', 'DeliveryOrder', $boNumber, "Backorder {$boNumber} terbentuk untuk sisa barang dari {$do->do_number} (F-08).", $actor);
+                AuditService::trail('BACKORDER_CREATED', 'Sales', 'DeliveryOrder', $boNumber, 'status', null, ['status' => 'Waiting', 'parent_do' => $do->do_number, 'is_backorder' => true], "Backorder {$boNumber} terbentuk untuk sisa barang dari {$do->do_number} (F-08).", $actor);
             }
 
             // Update SO overall status
@@ -345,7 +338,7 @@ class SalesService
                 $order->update(['status' => $allDelivered ? 'Shipped' : 'Confirmed']);
             }
 
-            AuditService::log('DELIVERY_VALIDATED', 'DeliveryOrder', $do->do_number, "Pengiriman {$do->do_number} divalidasi. HPP diakui (F-14).", $actor);
+            AuditService::trail('DELIVERY_VALIDATED', 'Sales', 'DeliveryOrder', $do->do_number, 'status', ['status' => 'Ready'], ['status' => 'Done', 'total_done' => $totalDone], "Pengiriman {$do->do_number} divalidasi. HPP diakui (F-14).", $actor);
 
             return $do;
         });
@@ -370,7 +363,7 @@ class SalesService
             ->sum('delivered_qty');
 
         if ($totalDelivered <= 0) {
-            AuditService::log('REJECT_INVOICE_BEFORE_DELIVERY', 'SalesOrder', $order->order_number, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang", $actor);
+            AuditService::trail('REJECT_INVOICE_BEFORE_DELIVERY', 'Sales', 'CustomerInvoice', $order->order_number, null, ['delivered_qty' => 0], null, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang.", $actor);
             throw new Exception("Faktur gagal dibuat: Barang belum dikeluarkan dari gudang");
         }
 
@@ -410,7 +403,7 @@ class SalesService
         }
 
         if ($totalDeliverable <= 0) {
-            AuditService::log('REJECT_INVOICE_BEFORE_DELIVERY', 'SalesOrder', $order->order_number, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang", $actor);
+            AuditService::trail('REJECT_INVOICE_BEFORE_DELIVERY', 'Sales', 'CustomerInvoice', $order->order_number, null, ['deliverable_qty' => 0], null, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang.", $actor);
             throw new Exception("Faktur gagal dibuat: Barang belum dikeluarkan dari gudang");
         }
 
@@ -451,7 +444,7 @@ class SalesService
             // Post Customer Invoice immediately
             AccountingService::postCustomerInvoice($invoice, $actor);
 
-            AuditService::log('CUSTOMER_INVOICE_CREATED', 'CustomerInvoice', $invNumber, "Faktur Penjualan {$invNumber} berhasil dibuat dan diposting atas dasar pengiriman barang (SR-02). Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
+            AuditService::trail('CUSTOMER_INVOICE_CREATED', 'Sales', 'CustomerInvoice', $invNumber, 'status', null, ['status' => 'Posted', 'customer' => $order->customer_id, 'total' => $totalAmount], "Faktur Penjualan {$invNumber} dibuat dan diposting (SR-02). Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
 
             return $invoice;
         });

@@ -65,7 +65,7 @@ class PosController extends Controller
             $available = $stock ? max(0, (int)$stock->on_hand - (int)$stock->reserved) : 0;
 
             if ($qty > $available) {
-                AuditService::log('REJECT_POS_OUT_OF_STOCK', 'PosOrder', $sku, "Transaksi ditolak: Stok tidak mencukupi (Permintaan {$qty} unit SKU {$sku} melebihi stok tersedia {$available} unit di {$locationCode})", Auth::user());
+                AuditService::trail('REJECT_POS_OUT_OF_STOCK', 'POS', 'PosOrder', $sku, 'on_hand', ['available' => $available, 'location' => $locationCode], ['requested' => $qty], "Transaksi ditolak: Stok tidak mencukupi di {$locationCode}.", Auth::user());
                 return response()->json([
                     'success' => false,
                     'message' => 'Transaksi ditolak: Stok tidak mencukupi',

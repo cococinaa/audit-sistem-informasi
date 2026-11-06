@@ -73,22 +73,28 @@
                             <th class="py-3 px-4 text-right">Standar Biaya</th>
                             <th class="py-3 px-4 text-center">WH-JKT</th>
                             <th class="py-3 px-4 text-center">STORE-BDG</th>
-                            <th class="py-3 px-4 text-center font-bold">Total Stok</th>
+                            <th class="py-3 px-4 text-center font-bold">Total Stok <span class="text-purple-400">↑</span></th>
                             <th class="py-3 px-4 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-gray-700">
                         @forelse($products as $p)
-                            <tr class="hover:bg-purple-50/20 transition">
+                            @php $lowStock = $p->total_stock <= 5; @endphp
+                            <tr class="hover:bg-purple-50/20 transition {{ $lowStock ? 'bg-red-50/40' : '' }}">
                                 <td class="py-3 px-4 font-mono font-bold text-purple-900">{{ $p->variant_sku }}</td>
                                 <td class="py-3 px-4 font-semibold text-gray-900">{{ $p->name }}</td>
                                 <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-semibold">{{ $p->category }}</span></td>
                                 <td class="py-3 px-4 text-center font-mono text-gray-500">{{ $p->size }} / {{ $p->color }}</td>
                                 <td class="py-3 px-4 text-right font-mono font-semibold">Rp {{ number_format($p->sales_price_idr, 0, ',', '.') }}</td>
                                 <td class="py-3 px-4 text-right font-mono text-gray-500">Rp {{ number_format($p->cost_idr, 0, ',', '.') }}</td>
-                                <td class="py-3 px-4 text-center font-mono">{{ $p->wh_stock }}</td>
-                                <td class="py-3 px-4 text-center font-mono">{{ $p->store_stock }}</td>
-                                <td class="py-3 px-4 text-center font-bold font-mono text-purple-800 bg-purple-50/50">{{ $p->total_stock }}</td>
+                                <td class="py-3 px-4 text-center font-mono {{ $p->wh_stock <= 5 ? 'text-red-600 font-bold' : '' }}">{{ $p->wh_stock }}</td>
+                                <td class="py-3 px-4 text-center font-mono {{ $p->store_stock <= 5 ? 'text-red-600 font-bold' : '' }}">{{ $p->store_stock }}</td>
+                                <td class="py-3 px-4 text-center font-bold font-mono {{ $lowStock ? 'text-red-600 bg-red-100/60' : 'text-purple-800 bg-purple-50/50' }}">
+                                    {{ $p->total_stock }}
+                                    @if($lowStock)
+                                        <span class="ml-1 text-[9px] bg-red-100 text-red-600 px-1 py-0.5 rounded font-bold">LOW</span>
+                                    @endif
+                                </td>
                                 <td class="py-3 px-4 text-center">
                                     <button class="p-1 text-gray-400 hover:text-purple-700"><i class="fa-solid fa-ellipsis"></i></button>
                                 </td>
@@ -154,7 +160,12 @@
 
             <!-- Detail Stock Table -->
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
-                <h3 class="text-base font-bold text-gray-900">Rincian Stok per SKU & Lokasi (S-06)</h3>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Rincian Stok per SKU & Lokasi (S-06)</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Diurutkan dari stok terendah. <span class="text-red-500 font-semibold">Merah = stok ≤ 5 unit (perlu restock).</span></p>
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
@@ -162,21 +173,38 @@
                                 <th class="py-2.5 px-3">Variant SKU</th>
                                 <th class="py-2.5 px-3">Nama Produk</th>
                                 <th class="py-2.5 px-3">Lokasi</th>
-                                <th class="py-2.5 px-3 text-center">On Hand</th>
+                                <th class="py-2.5 px-3 text-center">
+                                    On Hand
+                                    <span class="ml-1 text-purple-500">↑</span>
+                                </th>
                                 <th class="py-2.5 px-3 text-center">Reserved (SR-10)</th>
                                 <th class="py-2.5 px-3 text-center font-bold">Available (SR-04)</th>
+                                <th class="py-2.5 px-3 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach($stocks as $stock)
-                                <tr>
+                                @php $lowStock = $stock->on_hand <= 5; @endphp
+                                <tr class="{{ $lowStock ? 'bg-red-50/40' : 'hover:bg-purple-50/20' }} transition">
                                     <td class="py-2.5 px-3 font-mono font-bold text-purple-900">{{ $stock->variant_sku }}</td>
                                     <td class="py-2.5 px-3 text-gray-800">{{ $stock->product?->name }}</td>
-                                    <td class="py-2.5 px-3 font-mono font-semibold">{{ $stock->location_code }}</td>
-                                    <td class="py-2.5 px-3 text-center font-mono">{{ $stock->on_hand }}</td>
+                                    <td class="py-2.5 px-3 font-mono font-semibold text-gray-600">{{ $stock->location_code }}</td>
+                                    <td class="py-2.5 px-3 text-center font-mono font-bold {{ $lowStock ? 'text-red-600' : 'text-gray-800' }}">
+                                        {{ $stock->on_hand }}
+                                        @if($lowStock)
+                                            <span class="ml-1 text-[9px] bg-red-100 text-red-600 px-1 py-0.5 rounded font-bold">LOW</span>
+                                        @endif
+                                    </td>
                                     <td class="py-2.5 px-3 text-center font-mono text-amber-600">{{ $stock->reserved }}</td>
                                     <td class="py-2.5 px-3 text-center font-mono font-bold {{ $stock->available <= 2 ? 'text-red-600' : 'text-emerald-700' }}">
                                         {{ $stock->available }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        <button
+                                            onclick="openEditStock('{{ $stock->variant_sku }}', '{{ $stock->location_code }}', {{ $stock->on_hand }})"
+                                            class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-[10px] font-semibold transition">
+                                            <i class="fa-solid fa-pen-to-square mr-1"></i>Edit Stok
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -441,4 +469,131 @@
         </form>
     </div>
 </div>
+<!-- Modal Edit Stok -->
+<div id="modalEditStock" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Edit Stok Manual</h3>
+            <button onclick="document.getElementById('modalEditStock').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('inventory.stock-update') }}" class="space-y-4 text-xs" id="formEditStock">
+            @csrf
+            <input type="hidden" name="variant_sku" id="editStockSku">
+            <input type="hidden" name="location_code" id="editStockLocation">
+            <input type="hidden" name="action" id="editStockAction" value="add">
+            <input type="hidden" name="qty" id="editStockQty" value="0">
+
+            <div class="bg-gray-50 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">SKU:</span>
+                    <span id="editStockSkuLabel" class="font-mono font-bold text-purple-900"></span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Lokasi:</span>
+                    <span id="editStockLocationLabel" class="font-mono font-semibold"></span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Stok saat ini:</span>
+                    <span id="editStockCurrentLabel" class="font-bold text-gray-800"></span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Stok Baru</label>
+                <input type="number" id="editStockNewQty" min="0" required
+                    class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 transition"
+                    oninput="detectStockAction(this.value)">
+                <p class="text-[10px] text-gray-400 mt-1">Masukkan jumlah stok yang diinginkan. Sistem otomatis mendeteksi tambah/kurang.</p>
+            </div>
+
+            <!-- Preview otomatis -->
+            <div id="stockActionPreview" class="hidden rounded-xl p-3 text-xs font-semibold flex items-center gap-2 transition">
+                <i id="stockActionIcon" class="fa-solid fa-plus"></i>
+                <span id="stockActionText"></span>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Alasan / Keterangan <span class="text-gray-400 font-normal">(opsional)</span></label>
+                <input type="text" name="reason" placeholder="Misal: Koreksi stock opname, barang rusak, dll."
+                    class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 transition">
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalEditStock').classList.add('hidden')"
+                    class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold text-xs">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl font-semibold shadow text-xs">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentStockQty = 0;
+
+function openEditStock(sku, location, currentQty) {
+    currentStockQty = parseInt(currentQty);
+    document.getElementById('editStockSku').value = sku;
+    document.getElementById('editStockLocation').value = location;
+    document.getElementById('editStockSkuLabel').textContent = sku;
+    document.getElementById('editStockLocationLabel').textContent = location;
+    document.getElementById('editStockCurrentLabel').textContent = currentQty + ' pcs';
+    document.getElementById('editStockNewQty').value = currentQty;
+    document.getElementById('stockActionPreview').classList.add('hidden');
+    document.getElementById('modalEditStock').classList.remove('hidden');
+    setTimeout(() => { document.getElementById('editStockNewQty').select(); }, 100);
+}
+
+function detectStockAction(newVal) {
+    const newQty = parseInt(newVal);
+    const preview = document.getElementById('stockActionPreview');
+    const icon = document.getElementById('stockActionIcon');
+    const text = document.getElementById('stockActionText');
+    const actionInput = document.getElementById('editStockAction');
+    const qtyInput = document.getElementById('editStockQty');
+
+    if (isNaN(newQty) || newVal === '') {
+        preview.classList.add('hidden');
+        return;
+    }
+
+    const diff = newQty - currentStockQty;
+    preview.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700', 'bg-gray-100', 'text-gray-500');
+
+    if (diff > 0) {
+        actionInput.value = 'add';
+        qtyInput.value = diff;
+        preview.classList.add('bg-emerald-50', 'text-emerald-700');
+        icon.className = 'fa-solid fa-circle-plus';
+        text.textContent = 'Tambah ' + diff + ' pcs  (' + currentStockQty + ' → ' + newQty + ')';
+    } else if (diff < 0) {
+        actionInput.value = 'subtract';
+        qtyInput.value = Math.abs(diff);
+        preview.classList.add('bg-red-50', 'text-red-700');
+        icon.className = 'fa-solid fa-circle-minus';
+        text.textContent = 'Kurangi ' + Math.abs(diff) + ' pcs  (' + currentStockQty + ' → ' + newQty + ')';
+    } else {
+        actionInput.value = 'add';
+        qtyInput.value = 0;
+        preview.classList.add('bg-gray-100', 'text-gray-500');
+        icon.className = 'fa-solid fa-equals';
+        text.textContent = 'Tidak ada perubahan';
+    }
+}
+
+document.getElementById('formEditStock').addEventListener('submit', function(e) {
+    const qty = parseInt(document.getElementById('editStockQty').value);
+    if (qty === 0) {
+        e.preventDefault();
+        alert('Tidak ada perubahan stok untuk disimpan.');
+    }
+});
+</script>
+
 @endsection

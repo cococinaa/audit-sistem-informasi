@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         // Disable foreign key constraints during seeding (MySQL syntax)
         DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
 
-        // Truncate all tables
+        // Truncate all tables (skip if table doesn't exist)
         $tables = [
             'audit_logs', 'audit_trails', 'internal_transfers', 'product_returns', 'pos_order_lines',
             'pos_orders', 'pos_sessions', 'payments', 'vendor_bill_lines',
@@ -32,7 +32,9 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($tables as $table) {
-            DB::table($table)->truncate();
+            if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                DB::table($table)->truncate();
+            }
         }
 
         DB::statement('SET FOREIGN_KEY_CHECKS = 1;');

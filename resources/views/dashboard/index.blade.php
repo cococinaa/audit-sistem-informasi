@@ -312,15 +312,102 @@
                                 <span class="text-[10px] text-gray-400">{{ $trail->record_type }} #{{ $trail->record_id }}</span>
                             </td>
                             <td class="py-2.5 px-3 font-mono text-purple-700">{{ $trail->field_changed ?? '—' }}</td>
-                            <td class="py-2.5 px-3 max-w-[120px]">
-                                <span class="bg-red-50 text-red-700 px-1.5 py-0.5 rounded text-[10px] font-mono break-all">
-                                    {{ $trail->before_value ? json_encode($trail->before_value, JSON_UNESCAPED_UNICODE) : '—' }}
-                                </span>
+                            <td class="py-2.5 px-3 max-w-[150px]">
+                                @if($trail->before_value)
+                                    <div class="bg-red-50 border border-red-100 rounded-lg px-2 py-1.5 space-y-0.5">
+                                        @php
+                                            $keyLabels = [
+                                                'on_hand' => 'Stok',
+                                                'stock' => 'Stok',
+                                                'reserved' => 'Reserved',
+                                                'available' => 'Tersedia',
+                                                'location' => 'Lokasi',
+                                                'status' => 'Status',
+                                                'locked' => 'Terkunci',
+                                                'stage' => 'Tahap',
+                                                'sales_order' => 'SO',
+                                                'total' => 'Total',
+                                                'vendor' => 'Vendor',
+                                                'customer' => 'Pelanggan',
+                                                'physical' => 'Fisik',
+                                                'accepted' => 'Diterima',
+                                                'rejected' => 'Ditolak',
+                                                'accepted_value' => 'Nilai',
+                                                'residual' => 'Sisa Tagihan',
+                                                'payment_attempted' => 'Nominal',
+                                                'role' => 'Role',
+                                                'variance' => 'Selisih Kas',
+                                                'counted_cash' => 'Kas Terhitung',
+                                                'qty_moved' => 'Qty Pindah',
+                                                'standard_cost' => 'Biaya Std',
+                                                'total_value' => 'Total Nilai',
+                                                'source' => 'Dari',
+                                                'target' => 'Ke',
+                                                'source_on_hand_before' => 'Stok Asal Sebelum',
+                                                'target_on_hand_before' => 'Stok Tujuan Sebelum',
+                                                'source_on_hand_after' => 'Stok Asal Sesudah',
+                                                'target_on_hand_after' => 'Stok Tujuan Sesudah',
+                                                'do_number' => 'No. DO',
+                                                'parent_do' => 'DO Induk',
+                                                'is_backorder' => 'Backorder',
+                                                'delivered_qty' => 'Qty Terkirim',
+                                                'deliverable_qty' => 'Qty Bisa Ditagih',
+                                                'discount' => 'Diskon',
+                                                'sku' => 'SKU',
+                                                'credit_limit' => 'Limit Kredit',
+                                                'current_exposure' => 'Exposure Saat Ini',
+                                                'would_be_exposure' => 'Exposure Jika Dikonfirmasi',
+                                                'requested' => 'Diminta',
+                                                'requested_reduction' => 'Pengurangan Diminta',
+                                                'payment_number' => 'No. Pembayaran',
+                                                'total_debit' => 'Total Debit',
+                                                'total_credit' => 'Total Kredit',
+                                                'disposition' => 'Disposisi',
+                                                'refund_amount' => 'Refund',
+                                                'cost_reversal' => 'Reversal HPP',
+                                                'origin' => 'Asal Dokumen',
+                                            ];
+                                        @endphp
+                                        @foreach($trail->before_value as $key => $val)
+                                            <div class="flex items-start gap-1.5 text-[10px] leading-4">
+                                                <span class="text-red-400 font-semibold shrink-0 whitespace-nowrap">{{ $keyLabels[$key] ?? $key }}:</span>
+                                                <span class="text-red-700 font-mono">
+                                                    @if(is_bool($val))
+                                                        {{ $val ? 'Ya' : 'Tidak' }}
+                                                    @elseif(is_array($val))
+                                                        {{ json_encode($val, JSON_UNESCAPED_UNICODE) }}
+                                                    @else
+                                                        {{ $val }}
+                                                    @endif
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <span class="text-gray-300 text-xs">—</span>
+                                @endif
                             </td>
-                            <td class="py-2.5 px-3 max-w-[120px]">
-                                <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded text-[10px] font-mono break-all">
-                                    {{ $trail->after_value ? json_encode($trail->after_value, JSON_UNESCAPED_UNICODE) : '—' }}
-                                </span>
+                            <td class="py-2.5 px-3 max-w-[150px]">
+                                @if($trail->after_value)
+                                    <div class="bg-emerald-50 border border-emerald-100 rounded-lg px-2 py-1.5 space-y-0.5">
+                                        @foreach($trail->after_value as $key => $val)
+                                            <div class="flex items-start gap-1.5 text-[10px] leading-4">
+                                                <span class="text-emerald-500 font-semibold shrink-0 whitespace-nowrap">{{ $keyLabels[$key] ?? $key }}:</span>
+                                                <span class="text-emerald-700 font-mono">
+                                                    @if(is_bool($val))
+                                                        {{ $val ? 'Ya' : 'Tidak' }}
+                                                    @elseif(is_array($val))
+                                                        {{ json_encode($val, JSON_UNESCAPED_UNICODE) }}
+                                                    @else
+                                                        {{ $val }}
+                                                    @endif
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <span class="text-gray-300 text-xs">—</span>
+                                @endif
                             </td>
                         </tr>
                         @endforeach

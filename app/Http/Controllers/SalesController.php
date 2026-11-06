@@ -113,7 +113,7 @@ class SalesController extends Controller
             ->sum('delivered_qty');
 
         if ($totalDelivered <= 0) {
-            AuditService::log('REJECT_INVOICE_BEFORE_DELIVERY', 'SalesOrder', $order->order_number, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang", Auth::user());
+            AuditService::trail('REJECT_INVOICE_BEFORE_DELIVERY', 'Sales', 'CustomerInvoice', $order->order_number, null, ['delivered_qty' => 0], null, "Faktur gagal dibuat: Barang belum dikeluarkan dari gudang.", Auth::user());
             return back()->with('error', 'Faktur gagal dibuat: Barang belum dikeluarkan dari gudang');
         }
 
@@ -199,10 +199,14 @@ class SalesController extends Controller
 
                 $order->update(['status' => 'Cancelled', 'locked' => false]);
 
-                AuditService::log(
+                AuditService::trail(
                     'ORDER_CANCELLED',
+                    'Sales',
                     'SalesOrder',
                     $order->order_number,
+                    'status',
+                    ['status' => $order->status, 'locked' => true],
+                    ['status' => 'Cancelled', 'locked' => false],
                     "Pesanan {$order->order_number} dibatalkan. Reservasi stok dibebaskan.",
                     Auth::user()
                 );

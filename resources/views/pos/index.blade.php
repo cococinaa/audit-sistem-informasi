@@ -22,6 +22,8 @@
             </div>
         </div>
 
+        {{-- Banner stok menipis sudah ditangani oleh notifikasi global (lonceng) di top bar --}}
+
         <!-- Category Filter Pills matching mockup -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             @foreach(['Semua', 'Kaos', 'Hoodie', 'Kemeja', 'Celana', 'Dress', 'Jaket'] as $cat)
@@ -39,18 +41,50 @@
                 @foreach($products as $p)
                     @php
                         $storeStock = $p->store_stock;
+                        $isLowStock = $storeStock > 0 && $storeStock <= 5;
+                        $isOutOfStock = $storeStock <= 0;
+
+                        // Icon per nama produk
+                        $productNameLower = strtolower($p->name);
+                        $iconClass = match(true) {
+                            str_contains($productNameLower, 'hoodie')  => 'fa-solid fa-user-tie',
+                            str_contains($productNameLower, 'dress')   => 'fa-solid fa-person-dress',
+                            str_contains($productNameLower, 'kemeja')  => 'fa-solid fa-shirt',
+                            str_contains($productNameLower, 'celana')  => 'fa-solid fa-angles-down',
+                            str_contains($productNameLower, 'jaket')   => 'fa-solid fa-vest',
+                            str_contains($productNameLower, 'kaos')    => 'fa-solid fa-shirt',
+                            default                                     => 'fa-solid fa-shirt',
+                        };
+
+                        // Warna background icon per tipe produk
+                        $iconBg = match(true) {
+                            str_contains($productNameLower, 'hoodie')  => 'bg-blue-50',
+                            str_contains($productNameLower, 'dress')   => 'bg-pink-50',
+                            str_contains($productNameLower, 'kemeja')  => 'bg-sky-50',
+                            str_contains($productNameLower, 'celana')  => 'bg-slate-50',
+                            str_contains($productNameLower, 'jaket')   => 'bg-orange-50',
+                            str_contains($productNameLower, 'kaos')    => 'bg-purple-50',
+                            default                                     => 'bg-gray-50',
+                        };
+
+                        // Warna icon dari warna produk
                         $colorHex = match($p->color) {
                             'Hitam' => '#2D3436',
-                            'Putih' => '#DFE6E9',
-                            'Abu' => '#B2BEC3',
-                            'Navy' => '#0984E3',
-                            'Biru' => '#74B9FF',
-                            'Sage' => '#55EFC4',
-                            'Cream' => '#FFEAA7',
-                            default => '#6C5CE7'
+                            'Putih' => '#636E72',
+                            'Abu'   => '#95A5A6',
+                            'Navy'  => '#0984E3',
+                            'Biru'  => '#74B9FF',
+                            'Sage'  => '#00B894',
+                            'Cream' => '#FDCB6E',
+                            default => '#6C5CE7',
                         };
                     @endphp
-                    <div class="product-card group bg-gray-50/70 hover:bg-white p-3.5 rounded-xl border border-gray-200 hover:border-purple-300 hover:shadow-md transition cursor-pointer flex flex-col justify-between"
+                    <div class="product-card group p-3.5 rounded-xl border transition cursor-pointer flex flex-col justify-between
+                            {{ $isOutOfStock
+                                ? 'bg-gray-100 border-gray-200 opacity-50 cursor-not-allowed'
+                                : ($isLowStock
+                                    ? 'bg-red-50/60 hover:bg-red-50 border-red-200 hover:border-red-400 hover:shadow-md'
+                                    : 'bg-gray-50/70 hover:bg-white border-gray-200 hover:border-purple-300 hover:shadow-md') }}"
                          data-sku="{{ $p->variant_sku }}"
                          data-name="{{ $p->name }}"
                          data-size="{{ $p->size }}"
@@ -58,33 +92,75 @@
                          data-price="{{ $p->sales_price_idr }}"
                          data-stock="{{ $storeStock }}"
                          data-category="{{ $p->category }}"
-                         onclick="addToCart('{{ $p->variant_sku }}', '{{ addslashes($p->name) }}', '{{ $p->size }}', '{{ $p->color }}', {{ $p->sales_price_idr }}, {{ $storeStock }})">
+                         onclick="{{ $isOutOfStock ? '' : "addToCart('{$p->variant_sku}', '".addslashes($p->name)."', '{$p->size}', '{$p->color}', {$p->sales_price_idr}, {$storeStock})" }}">
 
                         <div>
                             <!-- Product Icon / Image Box -->
-                            <div class="h-28 rounded-lg bg-white border border-gray-100 flex items-center justify-center relative overflow-hidden mb-2.5 shadow-inner">
-                                <i class="fa-solid fa-shirt text-3xl" style="color: {{ $colorHex }}"></i>
+                            <div class="h-28 rounded-lg {{ $isOutOfStock ? 'bg-gray-100' : $iconBg }} border border-gray-100 flex items-center justify-center relative overflow-hidden mb-2.5 shadow-inner">
+
+                                {{-- Main icon --}}
+                                <i class="{{ $iconClass }} text-4xl {{ $isOutOfStock ? 'text-gray-300' : '' }}"
+                                   style="{{ $isOutOfStock ? '' : 'color:'.$colorHex }}"></i>
+
+                                {{-- Color swatch dot --}}
+                                @if(!$isOutOfStock)
+                                <span class="absolute bottom-2 left-2 w-3 h-3 rounded-full border-2 border-white shadow-sm"
+                                      style="background-color: {{ $colorHex }}"></span>
+                                @endif
+
+                                {{-- Stock badge --}}
                                 <span class="absolute top-2 right-2 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded
-                                    {{ $storeStock > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">
+                                    {{ $isOutOfStock ? 'bg-gray-200 text-gray-500' : ($isLowStock ? 'bg-red-100 text-red-700 border border-red-300' : 'bg-emerald-50 text-emerald-700') }}">
                                     Stok: {{ $storeStock }}
                                 </span>
+
+                                {{-- Low stock warning badge --}}
+                                @if($isLowStock)
+                                <span class="absolute bottom-2 left-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500 text-white animate-pulse">
+                                    <i class="fa-solid fa-triangle-exclamation mr-0.5"></i> RESTOCK
+                                </span>
+                                @endif
+
+                                {{-- Out of stock overlay --}}
+                                @if($isOutOfStock)
+                                <div class="absolute inset-0 bg-gray-100/80 flex items-center justify-center rounded-lg">
+                                    <span class="text-[10px] font-bold text-gray-500 bg-white px-2 py-1 rounded shadow">HABIS</span>
+                                </div>
+                                @endif
                             </div>
 
-                            <div class="text-xs font-bold text-gray-900 line-clamp-1 group-hover:text-purple-900 transition">
+                            <div class="text-xs font-bold line-clamp-1 transition
+                                {{ $isOutOfStock ? 'text-gray-400' : ($isLowStock ? 'text-red-900' : 'text-gray-900 group-hover:text-purple-900') }}">
                                 {{ $p->name }}
                             </div>
-                            <div class="text-[10px] text-gray-400 font-mono">
+                            <div class="text-[10px] font-mono {{ $isOutOfStock ? 'text-gray-300' : 'text-gray-400' }}">
                                 {{ $p->variant_sku }} · {{ $p->size }}
                             </div>
+
+                            {{-- Low stock text warning --}}
+                            @if($isLowStock)
+                            <div class="text-[10px] text-red-600 font-semibold mt-1 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation text-[9px]"></i> Perlu Restock Segera
+                            </div>
+                            @endif
                         </div>
 
-                        <div class="mt-2.5 pt-2 border-t border-gray-200/60 flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-gray-900 font-mono">
+                        <div class="mt-2.5 pt-2 border-t {{ $isLowStock ? 'border-red-200/60' : 'border-gray-200/60' }} flex items-center justify-between">
+                            <span class="text-xs font-extrabold font-mono {{ $isOutOfStock ? 'text-gray-400' : 'text-gray-900' }}">
                                 Rp {{ number_format($p->sales_price_idr, 0, ',', '.') }}
                             </span>
-                            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-[11px] group-hover:bg-[#4B2879] group-hover:text-white transition">
+                            @if(!$isOutOfStock)
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] transition
+                                {{ $isLowStock
+                                    ? 'bg-red-100 text-red-700 group-hover:bg-red-500 group-hover:text-white'
+                                    : 'bg-purple-100 text-purple-700 group-hover:bg-[#4B2879] group-hover:text-white' }}">
                                 <i class="fa-solid fa-plus"></i>
                             </span>
+                            @else
+                            <span class="w-6 h-6 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center text-[11px]">
+                                <i class="fa-solid fa-ban"></i>
+                            </span>
+                            @endif
                         </div>
                     </div>
                 @endforeach

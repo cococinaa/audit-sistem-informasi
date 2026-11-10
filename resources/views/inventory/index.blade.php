@@ -21,6 +21,8 @@
         </div>
     </div>
 
+    {{-- Banner stok menipis sudah ditangani oleh notifikasi global (lonceng) di top bar --}}
+
     <!-- Tabs matching Screen 5 -->
     <div class="border-b border-gray-200">
         <nav class="flex gap-6 -mb-px text-xs font-semibold overflow-x-auto">

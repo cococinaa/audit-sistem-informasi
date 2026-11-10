@@ -186,9 +186,15 @@
 
             <!-- Right Actions: User Profile -->
             <div class="flex items-center gap-3">
+
+                {{-- ── Bell Notification (Role-Based) ──────────── --}}
+                @include('layouts.partials.notifications')
+                {{-- ── End Bell Notification ──────────────────── --}}
+
                 <!-- Current User Avatar & Dropdown -->
-                <div class="relative group">
-                    <button type="button" class="flex items-center gap-2 pl-2 border-l border-gray-200 hover:opacity-90 transition">
+                <div class="relative" id="userMenu">
+                    <button type="button" onclick="toggleUserMenu()"
+                            class="flex items-center gap-2 pl-2 border-l border-gray-200 hover:opacity-90 transition">
                         <div class="w-8 h-8 rounded-full bg-[#4B2879] text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">
                             {{ substr(auth()->user()?->name ?? 'RS', 0, 2) }}
                         </div>
@@ -198,8 +204,9 @@
                         </div>
                         <i class="fa-solid fa-chevron-down text-[10px] text-gray-400"></i>
                     </button>
-                    <!-- Hover Dropdown Menu -->
-                    <div class="hidden group-hover:block absolute right-0 top-full mt-1 w-56 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
+                    <!-- Click Dropdown Menu -->
+                    <div id="userMenuPanel"
+                         class="hidden absolute right-0 top-full mt-1 w-56 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
                         <div class="px-3 py-1.5 border-b border-gray-100 text-[10px] uppercase font-bold text-gray-400 flex items-center gap-1">
                             <i class="fa-solid fa-circle-user text-purple-500"></i> Akun Saya
                         </div>
@@ -280,5 +287,49 @@
     </nav>
 
     @stack('scripts')
+
+    {{-- ── Global JS untuk toggle panel & toast ──────────────────────── --}}
+    <script>
+    // Toggle notif bell panel
+    function toggleNotifPanel() {
+        document.getElementById('notifPanel')?.classList.toggle('hidden');
+        document.getElementById('userMenuPanel')?.classList.add('hidden');
+    }
+
+    // Toggle user menu
+    function toggleUserMenu() {
+        document.getElementById('userMenuPanel')?.classList.toggle('hidden');
+        document.getElementById('notifPanel')?.classList.add('hidden');
+    }
+
+    // Buka notif panel dari toast
+    function openNotifPanel() {
+        dismissToast();
+        document.getElementById('notifPanel')?.classList.remove('hidden');
+        document.getElementById('userMenuPanel')?.classList.add('hidden');
+    }
+
+    // Tutup semua panel saat klik di luar
+    document.addEventListener('click', function(e) {
+        const bell      = document.getElementById('notifBell');
+        const notifP    = document.getElementById('notifPanel');
+        const userMenu  = document.getElementById('userMenu');
+        const userPanel = document.getElementById('userMenuPanel');
+        if (bell && notifP && !bell.contains(e.target))         notifP.classList.add('hidden');
+        if (userMenu && userPanel && !userMenu.contains(e.target)) userPanel.classList.add('hidden');
+    });
+
+    // Toast: slide in setelah 800ms, auto-dismiss setelah 5s
+    const toast = document.getElementById('stockToast');
+    if (toast) {
+        setTimeout(() => { toast.style.transform = 'translateY(0)'; toast.style.opacity = '1'; }, 800);
+        setTimeout(() => dismissToast(), 5000);
+    }
+
+    function dismissToast() {
+        const t = document.getElementById('stockToast');
+        if (t) { t.style.transform = 'translateY(120px)'; t.style.opacity = '0'; setTimeout(() => t.remove(), 500); }
+    }
+    </script>
 </body>
 </html>

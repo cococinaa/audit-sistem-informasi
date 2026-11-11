@@ -9,12 +9,43 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Pembelian</h2>
-            <p class="text-xs text-gray-500">Kelola alur Procure to Pay: RFQ, Purchase Order, Penerimaan Barang, dan Vendor Bill</p>
+            @if(auth()->user()?->isProcurement() && !auth()->user()?->isOwner() && !auth()->user()?->isMasterAdmin())
+                <p class="text-xs text-gray-500">Buat dan kelola RFQ/PO — persetujuan oleh Finance/Owner</p>
+            @elseif(auth()->user()?->isFinance() && !auth()->user()?->isOwner())
+                <p class="text-xs text-gray-500">Setujui Purchase Order dan kelola Vendor Bill & Pembayaran</p>
+            @else
+                <p class="text-xs text-gray-500">Kelola alur Procure to Pay: RFQ, Purchase Order, Penerimaan Barang, dan Vendor Bill</p>
+            @endif
         </div>
-        <button onclick="document.getElementById('modalCreatePo').classList.remove('hidden')" class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
-            <i class="fa-solid fa-plus"></i> Buat PO
+
+        {{-- Hanya Procurement (bukan Finance murni) yang bisa buat PO baru --}}
+        @if(auth()->user()?->role === 'procurement' || auth()->user()?->isOwner() || auth()->user()?->isMasterAdmin())
+        <button onclick="document.getElementById('modalCreatePo').classList.remove('hidden')"
+                class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-plus"></i> Buat PO/RFQ
         </button>
+        @else
+        {{-- Finance: tampilkan badge info role --}}
+        <div class="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 font-semibold">
+            <i class="fa-solid fa-check-circle text-blue-500"></i>
+            Mode Approval & Pembayaran
+        </div>
+        @endif
     </div>
+
+    {{-- Banner untuk Finance: PO menunggu persetujuan --}}
+    @if(auth()->user()?->role === 'finance')
+    @php $pendingPos = $orders->where('status', 'RFQ')->count(); @endphp
+    @if($pendingPos > 0)
+    <div class="flex items-center gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs">
+        <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base"></i>
+        <div class="flex-1">
+            <strong class="text-amber-800">{{ $pendingPos }} Purchase Order menunggu persetujuan Anda.</strong>
+            <span class="text-amber-700"> Klik nomor PO untuk menyetujui anggaran pembelian.</span>
+        </div>
+    </div>
+    @endif
+    @endif
 
     <!-- Tabs matching Screen 6 -->
     <div class="border-b border-gray-200">
@@ -64,7 +95,8 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-gray-700">
                         @forelse($orders as $po)
-                            <tr class="hover:bg-purple-50/20 transition">
+                            @php $needsApproval = $po->status === 'RFQ' && (auth()->user()?->role === 'finance' || auth()->user()?->isOwner()); @endphp
+                            <tr class="hover:bg-purple-50/20 transition {{ $needsApproval ? 'bg-amber-50/40' : '' }}">
                                 <td class="py-3 px-4 font-mono font-bold text-purple-900">
                                     <a href="{{ route('purchase.show', $po->id) }}" class="hover:underline">
                                         {{ $po->po_number }}
@@ -76,22 +108,34 @@
                                     @php
                                         $badgeClass = match(strtolower($po->status)) {
                                             'confirmed' => 'badge-confirmed',
-                                            'proses' => 'badge-proses',
+                                            'proses'    => 'badge-proses',
                                             'received', 'done' => 'badge-done',
-                                            default => 'badge-draft'
+                                            default     => 'badge-draft'
                                         };
                                     @endphp
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold {{ $badgeClass }}">
                                         {{ $po->status }}
                                     </span>
+                                    @if($needsApproval)
+                                        <span class="ml-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[9px] font-bold border border-amber-200">
+                                            <i class="fa-solid fa-clock text-[8px] mr-0.5"></i> Perlu Approval
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-right font-bold text-gray-900">
                                     Rp {{ number_format($po->total_amount, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <a href="{{ route('purchase.show', $po->id) }}" class="p-1.5 text-gray-400 hover:text-purple-700 rounded transition">
-                                        <i class="fa-solid fa-ellipsis"></i>
-                                    </a>
+                                    @if($needsApproval)
+                                        <a href="{{ route('purchase.show', $po->id) }}"
+                                           class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition">
+                                            <i class="fa-solid fa-check mr-1"></i> Setujui
+                                        </a>
+                                    @else
+                                        <a href="{{ route('purchase.show', $po->id) }}" class="p-1.5 text-gray-400 hover:text-purple-700 rounded transition">
+                                            <i class="fa-solid fa-ellipsis"></i>
+                                        </a>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

@@ -82,6 +82,8 @@ class PurchaseService
 
     /**
      * Confirm Purchase Order (F-11, SR-08, T-15, T-16)
+     * Hanya Finance atau Owner yang berhak menyetujui PO — bukan Procurement.
+     * Ini memastikan ada persetujuan anggaran sebelum komitmen pembelian ke vendor.
      */
     public static function confirmPurchaseOrder(int|string $poIdOrNumber, ?User $actor = null): PurchaseOrder
     {
@@ -93,12 +95,45 @@ class PurchaseService
             return $po;
         }
 
+        // Hanya Finance atau Owner yang dapat menyetujui komitmen pembelian
+        if ($actor && !$actor->hasRole(['owner', 'finance'])) {
+            AuditService::trail(
+                'REJECT_PO_CONFIRM_UNAUTHORIZED',
+                'Purchase',
+                'PurchaseOrder',
+                $po->po_number,
+                'status',
+                ['status' => $po->status],
+                null,
+                "Konfirmasi PO ditolak: Role {$actor->role} tidak memiliki wewenang. Hanya Finance/Owner yang dapat menyetujui anggaran pembelian.",
+                $actor
+            );
+            AuditService::log(
+                'REJECT_PO_CONFIRM_UNAUTHORIZED',
+                'PurchaseOrder',
+                $po->po_number,
+                "Konfirmasi PO ditolak: Role {$actor->role} tidak memiliki wewenang menyetujui anggaran pembelian.",
+                $actor
+            );
+            throw new Exception("Akses ditolak: Hanya Finance atau Owner yang dapat menyetujui Purchase Order. Procurement hanya membuat RFQ/PO Draft.");
+        }
+
         $po->update([
             'status' => 'Confirmed',
             'locked' => true, // SR-08: Locked upon confirm
         ]);
 
-        AuditService::trail('PO_CONFIRMED', 'Purchase', 'PurchaseOrder', $po->po_number, 'status', ['status' => 'RFQ', 'locked' => false], ['status' => 'Confirmed', 'locked' => true], "Purchase Order {$po->po_number} disetujui dan dikunci (SR-08).", $actor);
+        AuditService::trail(
+            'PO_CONFIRMED',
+            'Purchase',
+            'PurchaseOrder',
+            $po->po_number,
+            'status',
+            ['status' => 'RFQ', 'locked' => false],
+            ['status' => 'Confirmed', 'locked' => true, 'approved_by' => $actor?->name],
+            "Purchase Order {$po->po_number} disetujui oleh {$actor?->name} ({$actor?->role}) dan dikunci (SR-08).",
+            $actor
+        );
 
         return $po;
     }
@@ -204,6 +239,30 @@ class PurchaseService
             AccountingService::postStockReceipt($receipt, $actor);
 
             AuditService::trail('STOCK_RECEIPT_COMPLETED', 'Purchase', 'StockReceipt', $receiptNumber, 'status', ['status' => 'Draft'], ['status' => 'Done', 'physical' => $totalPhysical, 'accepted' => $totalAccepted, 'rejected' => $totalRejected, 'accepted_value' => $totalAcceptedValue], "Penerimaan & QC selesai. Fisik: {$totalPhysical}, Layak: {$totalAccepted}, Cacat: {$totalRejected}.", $actor);
+
+            // ── Auto-create Vendor Bill setelah barang diterima (Three-Way Match SR-06) ──
+            // Finance tidak perlu buat manual — bill langsung muncul di Akuntansi untuk dibayar
+            // Pass null sebagai actor agar bypass RBAC check (ini system action, bukan user manual)
+            if ($totalAccepted > 0) {
+                try {
+                    $bill = self::createVendorBillFromOrder($po, $receipt->id, null);
+                    AuditService::log(
+                        'VENDOR_BILL_AUTO_CREATED',
+                        'VendorBill',
+                        $bill->bill_number,
+                        "Vendor Bill {$bill->bill_number} otomatis dibuat setelah penerimaan barang {$receiptNumber} (Accepted: {$totalAccepted} unit). Menunggu pembayaran Finance.",
+                        $actor
+                    );
+                } catch (\Throwable $e) {
+                    AuditService::log(
+                        'VENDOR_BILL_AUTO_SKIP',
+                        'StockReceipt',
+                        $receiptNumber,
+                        "Vendor Bill tidak dibuat otomatis: " . $e->getMessage(),
+                        $actor
+                    );
+                }
+            }
 
             return $receipt;
         });

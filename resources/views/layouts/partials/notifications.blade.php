@@ -261,7 +261,22 @@
             ];
         }
 
-        // Vendor bill posted belum lunas
+        // Vendor bill baru dari gudang (dibuat dalam 24 jam terakhir, belum dibayar)
+        $newBills = \App\Models\VendorBill::where('status', 'Posted')
+            ->where('residual_amount', '>', 0)
+            ->where('created_at', '>=', now()->subDay())
+            ->get();
+        if ($newBills->count() > 0) {
+            $notifItems[] = [
+                'type'     => 'danger',
+                'icon'     => 'fa-bell',
+                'title'    => $newBills->count() . ' Vendor Bill Baru dari Gudang!',
+                'subtitle' => 'Total: Rp ' . number_format($newBills->sum('residual_amount'), 0, ',', '.') . ' — segera proses pembayaran',
+                'link'     => route('accounting.index', ['tab'=>'bills']),
+            ];
+        }
+
+        // Vendor bill posted belum lunas (semua)
         $unpaidBill = \App\Models\VendorBill::where('status', 'Posted')
             ->where('residual_amount', '>', 0)->get();
         if ($unpaidBill->count() > 0) {
@@ -269,7 +284,7 @@
             $notifItems[] = [
                 'type'     => 'info',
                 'icon'     => 'fa-receipt',
-                'title'    => $unpaidBill->count() . ' Vendor Bill Menunggu Pembayaran',
+                'title'    => $unpaidBill->count() . ' Total Vendor Bill Menunggu Pembayaran',
                 'subtitle' => 'Total AP: Rp ' . number_format($totalAp, 0, ',', '.'),
                 'link'     => route('accounting.index', ['tab'=>'bills']),
             ];

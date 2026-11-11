@@ -318,9 +318,52 @@
 
     @elseif($tab === 'receipts')
         <!-- Stock Receipts & Quality Acceptance (S-09, F-12, SR-18) -->
+
+        {{-- Panel PO Siap Diterima — hanya untuk Warehouse --}}
+        @if($confirmedPos->count() > 0)
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-truck-ramp-box text-blue-600 text-base"></i>
+                <div>
+                    <div class="text-sm font-bold text-blue-900">{{ $confirmedPos->count() }} Purchase Order Menunggu Penerimaan Barang</div>
+                    <div class="text-[10px] text-blue-700">PO sudah disetujui Finance — klik "Terima Barang" untuk input QC</div>
+                </div>
+            </div>
+            <div class="space-y-2">
+                @foreach($confirmedPos as $po)
+                <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-blue-100 text-xs">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm flex-shrink-0">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-gray-900 font-mono">{{ $po->po_number }}</div>
+                            <div class="text-[10px] text-gray-500">
+                                {{ $po->vendor?->name }} ·
+                                {{ $po->lines->sum('qty') }} item ·
+                                Rp {{ number_format($po->total_amount, 0, ',', '.') }}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openReceiveModal({{ $po->id }}, '{{ $po->po_number }}')"
+                            class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-bold transition flex-shrink-0">
+                        <i class="fa-solid fa-box-open mr-1"></i> Terima Barang & QC
+                    </button>
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @else
+        <div class="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800">
+            <i class="fa-solid fa-check-circle text-emerald-500"></i>
+            Tidak ada PO yang menunggu penerimaan barang saat ini.
+        </div>
+        @endif
+
+        {{-- Riwayat Penerimaan --}}
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div>
-                <h3 class="text-base font-bold text-gray-900">Penerimaan Barang & Quality Acceptance (S-09)</h3>
+                <h3 class="text-base font-bold text-gray-900">Riwayat Penerimaan & QC (S-09)</h3>
                 <p class="text-xs text-gray-500">Pemisahan fisik, diterima baik (Accepted), dan cacat ke QC-HOLD (SR-18)</p>
             </div>
             <div class="overflow-x-auto">
@@ -361,6 +404,50 @@
             </div>
         </div>
     @endif
+</div>
+
+<!-- Modal Terima Barang & QC (dipanggil dari tab Penerimaan) -->
+<div id="modalReceiveStockInventory" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">
+                <i class="fa-solid fa-box-open text-blue-600 mr-2"></i>
+                Terima Barang & QC — <span id="modalReceivePoNumber" class="font-mono text-purple-900"></span>
+            </h3>
+            <button onclick="document.getElementById('modalReceiveStockInventory').classList.add('hidden')"
+                    class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="p-3 bg-blue-50 text-blue-900 rounded-xl border border-blue-200 text-xs">
+            <strong>SR-18:</strong> Accepted Qty masuk stok WH-JKT. Rejected Qty masuk QC-HOLD (karantina, tidak dijual).
+            Accepted + Rejected <strong>tidak boleh melebihi</strong> fisik yang diterima.
+        </div>
+
+        <form method="POST" action="{{ route('inventory.receive') }}" class="space-y-4 text-xs" id="formReceiveStock">
+            @csrf
+            <input type="hidden" name="purchase_order_id" id="receivePoId">
+            <div id="receiveLinesContainer" class="space-y-3">
+                {{-- Diisi oleh JS --}}
+                <div class="text-center text-gray-400 py-4">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat data PO...
+                </div>
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button"
+                        onclick="document.getElementById('modalReceiveStockInventory').classList.add('hidden')"
+                        class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold text-xs">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-xs shadow">
+                    <i class="fa-solid fa-check mr-1"></i> Validasi Penerimaan & QC
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Modal Transfer Antar Lokasi (S-17, SR-14) -->
@@ -538,6 +625,67 @@
 
 <script>
 let currentStockQty = 0;
+
+// Data PO lines untuk modal penerimaan — digenerate dari PHP (bukan inline blade)
+const confirmedPoData = @json($confirmedPoJson ?? []);
+
+function openReceiveModal(poId, poNumber) {
+    // Set header — cast ke Number untuk hindari type mismatch (JSON int vs JS Number)
+    const poIdNum = Number(poId);
+    document.getElementById('receivePoId').value = poIdNum;
+    document.getElementById('modalReceivePoNumber').textContent = poNumber;
+
+    // Find PO data
+    const po = confirmedPoData.find(p => Number(p.id) === poIdNum);
+    const container = document.getElementById('receiveLinesContainer');
+
+    if (!po) {
+        container.innerHTML = '<div class="text-center text-red-400 py-4 text-xs"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Data PO tidak ditemukan. Muat ulang halaman.</div>';
+        document.getElementById('modalReceiveStockInventory').classList.remove('hidden');
+        return;
+    }
+
+    if (!po.lines || po.lines.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-400 py-4 text-xs">Semua baris sudah diterima.</div>';
+    } else {
+        let html = '';
+        po.lines.forEach((line, idx) => {
+            const remaining = line.qty - line.received;
+            html += `
+                <input type="hidden" name="lines[${idx}][purchase_order_line_id]" value="${line.id}">
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-3 text-xs">
+                    <div class="font-bold text-gray-800">
+                        <span class="text-purple-900 font-mono">${line.variant_sku}</span> — ${line.name}
+                        <span class="text-gray-400 font-normal ml-1">(Sisa dipesan: ${remaining} pcs)</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-gray-500 font-semibold mb-1">Diterima Fisik</label>
+                            <input type="number" name="lines[${idx}][physical_received_qty]"
+                                   value="${remaining}" min="1" max="${remaining}" required
+                                   class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-emerald-700 font-semibold mb-1">Accepted (Layak Jual)</label>
+                            <input type="number" name="lines[${idx}][accepted_qty]"
+                                   value="${remaining}" min="0" max="${remaining}" required
+                                   class="w-full p-1.5 bg-white border border-emerald-300 rounded text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-red-700 font-semibold mb-1">Rejected (QC-HOLD)</label>
+                            <input type="number" name="lines[${idx}][rejected_qty]"
+                                   value="0" min="0" max="${remaining}"
+                                   class="w-full p-1.5 bg-white border border-red-300 rounded text-xs font-mono">
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    document.getElementById('modalReceiveStockInventory').classList.remove('hidden');
+}
 
 function openEditStock(sku, location, currentQty) {
     currentStockQty = parseInt(currentQty);

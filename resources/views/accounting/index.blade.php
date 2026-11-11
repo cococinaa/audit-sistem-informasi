@@ -152,6 +152,25 @@
 
     @elseif($tab === 'bills')
         <!-- Vendor Bills (S-11) -->
+
+        {{-- Banner vendor bill baru dari gudang --}}
+        @php $newBills = $bills->where('status', 'Posted')->where('residual_amount', '>', 0)->filter(fn($b) => $b->created_at >= now()->subDay()); @endphp
+        @if($newBills->count() > 0)
+        <div class="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+            <i class="fa-solid fa-bell text-red-500 text-base mt-0.5 animate-pulse"></i>
+            <div class="flex-1">
+                <div class="text-sm font-bold text-red-800">
+                    {{ $newBills->count() }} Vendor Bill Baru dari Gudang — Perlu Dibayar!
+                </div>
+                <div class="text-xs text-red-700 mt-0.5">
+                    Gudang telah memvalidasi penerimaan barang. Tagihan vendor telah otomatis dibuat dan menunggu pembayaran Anda.
+                    Total: <strong>Rp {{ number_format($newBills->sum('residual_amount'), 0, ',', '.') }}</strong>
+                </div>
+            </div>
+            <span class="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-1 rounded flex-shrink-0">BARU</span>
+        </div>
+        @endif
+
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <h3 class="text-base font-bold text-gray-900">Tagihan Pemasok (Vendor Bills · S-11)</h3>
             <div class="overflow-x-auto">
@@ -171,8 +190,14 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($bills as $bill)
-                            <tr>
-                                <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $bill->bill_number }}</td>
+                            @php $isNewBill = $bill->status === 'Posted' && $bill->residual_amount > 0 && $bill->created_at >= now()->subDay(); @endphp
+                            <tr class="{{ $isNewBill ? 'bg-red-50/40' : '' }} hover:bg-purple-50/20 transition">
+                                <td class="py-3 px-3 font-mono font-bold text-purple-900">
+                                    {{ $bill->bill_number }}
+                                    @if($isNewBill)
+                                        <span class="ml-1 px-1.5 py-0.5 bg-red-100 text-red-700 rounded text-[9px] font-bold border border-red-200">BARU</span>
+                                    @endif
+                                </td>
                                 <td class="py-3 px-3 font-mono text-gray-600">{{ $bill->purchaseOrder?->po_number ?? '-' }}</td>
                                 <td class="py-3 px-3 font-semibold">{{ $bill->vendor?->name }}</td>
                                 <td class="py-3 px-3 text-gray-500">{{ $bill->bill_date ? $bill->bill_date->format('d/m/Y') : '-' }}</td>

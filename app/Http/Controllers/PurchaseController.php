@@ -66,9 +66,15 @@ class PurchaseController extends Controller
 
     public function confirm(int $id)
     {
+        // Hanya Finance atau Owner yang dapat menyetujui PO
+        if (!Auth::user()->hasRole(['owner', 'finance'])) {
+            AuditService::log('REJECT_PO_CONFIRM_UNAUTHORIZED', 'PurchaseOrder', '', "Role " . Auth::user()->role . " mencoba mengkonfirmasi PO tanpa izin.", Auth::user());
+            return back()->with('error', 'Akses ditolak: Hanya Finance atau Owner yang dapat menyetujui Purchase Order. Procurement hanya membuat RFQ/PO Draft.');
+        }
+
         try {
             $po = PurchaseService::confirmPurchaseOrder($id, Auth::user());
-            return redirect()->route('purchase.show', $po->id)->with('success', "PO {$po->po_number} berhasil disahkan & dikunci (SR-08).");
+            return redirect()->route('purchase.show', $po->id)->with('success', "PO {$po->po_number} berhasil disetujui & dikunci oleh " . Auth::user()->name . " (" . Auth::user()->role . ").");
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }

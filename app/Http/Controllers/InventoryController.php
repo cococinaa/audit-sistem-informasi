@@ -42,10 +42,30 @@ class InventoryController extends Controller
         $deliveryOrders = DeliveryOrder::with(['salesOrder.customer', 'lines.product'])->latest()->get();
         $receipts = StockReceipt::with(['purchaseOrder.vendor', 'lines.product'])->latest()->get();
         $transfers = InternalTransfer::with('product')->latest()->get();
-        $confirmedPos = PurchaseOrder::where('status', 'Confirmed')->get();
+        $confirmedPos = PurchaseOrder::where('status', 'Confirmed')->with(['vendor', 'lines.product'])->get();
+
+        // Data PO lines untuk modal penerimaan (dikirim ke JS sebagai JSON)
+        $confirmedPoJson = $confirmedPos->map(function ($po) {
+            return [
+                'id'        => $po->id,
+                'po_number' => $po->po_number,
+                'vendor'    => $po->vendor?->name,
+                'lines'     => $po->lines
+                    ->map(fn($l) => [
+                        'id'          => $l->id,
+                        'variant_sku' => $l->variant_sku,
+                        'name'        => $l->product?->name ?? $l->variant_sku,
+                        'qty'         => (int)$l->qty,
+                        'received'    => (int)($l->received_accepted_qty + $l->received_rejected_qty),
+                    ])
+                    ->filter(fn($l) => $l['qty'] > $l['received']) // hanya yang belum fully received
+                    ->values(),
+            ];
+        })->values();
 
         return view('inventory.index', compact(
-            'products', 'locations', 'stocks', 'deliveryOrders', 'receipts', 'transfers', 'confirmedPos', 'tab', 'search', 'category', 'location'
+            'products', 'locations', 'stocks', 'deliveryOrders', 'receipts', 'transfers',
+            'confirmedPos', 'confirmedPoJson', 'tab', 'search', 'category', 'location'
         ));
     }
 

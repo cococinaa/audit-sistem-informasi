@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Persediaan (Inventory)')
 
@@ -13,7 +13,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button onclick="document.getElementById('modalTransfer').classList.remove('hidden')" class="px-3.5 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-arrows-left-right"></i> Transfer Antar Lokasi (S-17)
+                <i class="fa-solid fa-arrows-left-right"></i> Transfer Antar Lokasi
             </button>
             <button onclick="document.getElementById('modalNewProduct').classList.remove('hidden')" class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
                 <i class="fa-solid fa-plus"></i> Produk Baru
@@ -27,19 +27,19 @@
     <div class="border-b border-gray-200">
         <nav class="flex gap-6 -mb-px text-xs font-semibold overflow-x-auto">
             <a href="{{ route('inventory.index', ['tab' => 'products']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'products' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Produk & Varian (S-03)
+                Produk & Varian
             </a>
             <a href="{{ route('inventory.index', ['tab' => 'stocks']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'stocks' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Stok Lokasi & Reservasi (S-06)
+                Stok Lokasi & Reservasi
             </a>
             <a href="{{ route('inventory.index', ['tab' => 'transfers']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'transfers' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Transfer Internal (S-17)
+                Transfer Internal
             </a>
             <a href="{{ route('inventory.index', ['tab' => 'deliveries']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'deliveries' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Pengiriman & Backorder (S-07)
+                Pengiriman & Backorder
             </a>
             <a href="{{ route('inventory.index', ['tab' => 'receipts']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'receipts' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Penerimaan & QC (S-09)
+                Penerimaan & QC
             </a>
         </nav>
     </div>
@@ -149,7 +149,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-gray-800">Area Karantina (QC-HOLD)</span>
-                        <span class="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded font-bold">Non-Sellable (SR-18)</span>
+                        <span class="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded font-bold">Non-Sellable</span>
                     </div>
                     <div class="text-2xl font-black text-gray-900">
                         {{ $stocks->where('location_code', 'QC-HOLD')->sum('on_hand') }} <span class="text-xs font-normal text-gray-500">unit Cacat/Reject</span>
@@ -164,7 +164,7 @@
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="text-base font-bold text-gray-900">Rincian Stok per SKU & Lokasi (S-06)</h3>
+                        <h3 class="text-base font-bold text-gray-900">Rincian Stok per SKU & Lokasi</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Diurutkan dari stok terendah. <span class="text-red-500 font-semibold">Merah = stok ≤ 5 unit (perlu restock).</span></p>
                     </div>
                 </div>
@@ -179,8 +179,8 @@
                                     On Hand
                                     <span class="ml-1 text-purple-500">↑</span>
                                 </th>
-                                <th class="py-2.5 px-3 text-center">Reserved (SR-10)</th>
-                                <th class="py-2.5 px-3 text-center font-bold">Available (SR-04)</th>
+                                <th class="py-2.5 px-3 text-center">Reserved</th>
+                                <th class="py-2.5 px-3 text-center font-bold">Available</th>
                                 <th class="py-2.5 px-3 text-center">Aksi</th>
                             </tr>
                         </thead>
@@ -221,8 +221,8 @@
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <h3 class="text-base font-bold text-gray-900">Riwayat Transfer Antar Lokasi (S-17)</h3>
-                    <p class="text-xs text-gray-500">Memindahkan kuantitas & nilai biaya standar; total unit dan valuasi perusahaan tetap konstan (SR-14)</p>
+                    <h3 class="text-base font-bold text-gray-900">Riwayat Transfer Antar Lokasi</h3>
+                    <p class="text-xs text-gray-500">Memindahkan kuantitas & nilai biaya standar; total unit dan valuasi perusahaan tetap konstan</p>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -267,7 +267,7 @@
         <!-- Delivery Orders & Backorders (S-07, F-08, F-14) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div>
-                <h3 class="text-base font-bold text-gray-900">Delivery Orders & Backorders (S-07)</h3>
+                <h3 class="text-base font-bold text-gray-900">Delivery Orders & Backorders</h3>
                 <p class="text-xs text-gray-500">Pengiriman parsial membentuk Backorder dan mengakui HPP otomatis (F-08, F-14)</p>
             </div>
             <div class="overflow-x-auto">
@@ -363,8 +363,8 @@
         {{-- Riwayat Penerimaan --}}
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div>
-                <h3 class="text-base font-bold text-gray-900">Riwayat Penerimaan & QC (S-09)</h3>
-                <p class="text-xs text-gray-500">Pemisahan fisik, diterima baik (Accepted), dan cacat ke QC-HOLD (SR-18)</p>
+                <h3 class="text-base font-bold text-gray-900">Riwayat Penerimaan & QC</h3>
+                <p class="text-xs text-gray-500">Pemisahan fisik, diterima baik (Accepted), dan cacat ke QC-HOLD</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left">
@@ -454,7 +454,7 @@
 <div id="modalTransfer" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Transfer Antar Lokasi (S-17)</h3>
+            <h3 class="text-base font-bold text-gray-900">Transfer Antar Lokasi</h3>
             <button onclick="document.getElementById('modalTransfer').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -506,11 +506,11 @@
     </div>
 </div>
 
-<!-- Modal Create Product (SR-13) -->
+<!-- Modal Create Product -->
 <div id="modalNewProduct" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Tambah Varian Produk Baru (S-03)</h3>
+            <h3 class="text-base font-bold text-gray-900">Tambah Varian Produk Baru</h3>
             <button onclick="document.getElementById('modalNewProduct').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>

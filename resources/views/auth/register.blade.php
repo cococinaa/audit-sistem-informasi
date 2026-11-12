@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -89,7 +89,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Peran / Hak Akses (SR-16)</label>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Peran / Hak Akses</label>
                     <div class="relative">
                         <i class="fa-solid fa-user-gear absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
                         <select name="role" required class="w-full pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition">

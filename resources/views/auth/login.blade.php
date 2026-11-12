@@ -6,121 +6,179 @@
     <title>Login - Rona Studio ERP</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        * { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+        .bg-fashion {
+            background-image: url('https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1400&q=85');
+            background-size: cover;
+            background-position: center;
+        }
+        .glass-stat {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .btn-login {
+            background: linear-gradient(135deg, #3b1f6e 0%, #7c3aed 100%);
+            box-shadow: 0 8px 20px rgba(109,40,217,0.3);
+            transition: all 0.25s ease;
+        }
+        .btn-login:hover {
+            box-shadow: 0 12px 28px rgba(109,40,217,0.42);
+            transform: translateY(-1px);
+        }
+        input:focus { outline: none; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fadeup  { animation: fadeUp 0.55s cubic-bezier(.22,.68,0,1.2) both; }
+        .d1 { animation-delay: 0.08s; }
+        .d2 { animation-delay: 0.16s; }
+        .d3 { animation-delay: 0.24s; }
+        .d4 { animation-delay: 0.32s; }
+        ::-webkit-scrollbar { width: 0px; }
     </style>
 </head>
-<body class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+<body class="h-screen w-screen flex overflow-hidden">
 
-    <!-- Card Container Matching Mockup Screen 1 -->
-    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row w-full max-w-4xl min-h-[580px] border border-gray-100">
+    <!-- ===== LEFT 70% ===== -->
+    <div class="w-[70%] relative bg-fashion flex-col justify-between hidden lg:flex">
+        <div class="absolute inset-0 bg-gradient-to-br from-[#160826]/88 via-[#2d1250]/65 to-[#0d0618]/80"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
 
-        <!-- Left Image Pane (Apparel / Fashion Studio branding) -->
-        <div class="relative w-full md:w-1/2 bg-gradient-to-br from-[#2B1A3B] via-[#3F2358] to-[#1D0D33] p-8 flex flex-col justify-between text-white overflow-hidden">
-            <!-- Background Image overlay -->
-            <div class="absolute inset-0 opacity-40 bg-cover bg-center mix-blend-overlay" style="background-image: url('https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=800&q=80');"></div>
-            <div class="absolute inset-0 bg-gradient-to-t from-[#2B1A3B] via-transparent to-black/30"></div>
-
-            <div class="relative z-10">
-                <span class="text-xs uppercase tracking-widest text-purple-300 font-bold bg-white/10 px-3 py-1 rounded-full">ERP System v17.0</span>
-            </div>
-
-            <!-- Centered Logo matching screenshot -->
-            <div class="relative z-10 text-center my-auto py-12">
-                <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md mx-auto flex items-center justify-center font-serif text-4xl font-bold tracking-wider text-white shadow-xl border border-white/20 mb-4">
-                    R
-                </div>
-                <h2 class="text-2xl font-extrabold tracking-widest text-white">RONA STUDIO</h2>
-                <p class="text-sm text-purple-200 mt-1 font-medium tracking-wide">Fashion for a Better You</p>
-                <div class="mt-4 text-[11px] text-purple-300/80">PT Rona Busana Nusantara · Fashion & Apparel</div>
-            </div>
-
-            <div class="relative z-10 text-xs text-purple-300 text-center">
-                &copy; {{ date('Y') }} PT Rona Busana Nusantara. All rights reserved.
-            </div>
+        <div class="relative z-10 p-10">
+            <span class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-purple-300 font-semibold bg-white/10 px-4 py-2 rounded-full border border-white/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse block"></span>
+                ERP System v17.0
+            </span>
         </div>
 
-        <!-- Right Login Form Pane -->
-        <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white">
-            <div class="mb-6">
-                <h3 class="text-2xl font-bold text-gray-900 tracking-tight">Welcome to Rona Studio</h3>
-                <p class="text-xs md:text-sm text-gray-500 mt-1">Login untuk melanjutkan ke sistem ERP</p>
+        <div class="relative z-10 flex flex-col items-center text-center px-16">
+            <div class="w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center mb-6 shadow-2xl">
+                <span class="font-display text-5xl font-bold text-white">R</span>
+            </div>
+            <h1 class="font-display text-6xl font-bold text-white tracking-[0.15em] mb-3">RONA STUDIO</h1>
+            <p class="font-display text-xl text-purple-200 italic mb-10">Fashion for a Better You</p>
+        </div>
+
+        <div class="relative z-10 p-10 text-center">
+            <p class="text-purple-300/60 text-xs tracking-wider">PT Rona Busana Nusantara &middot; Fashion &amp; Apparel</p>
+            <p class="text-purple-400/40 text-[11px] mt-1">&copy; {{ date('Y') }} All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- ===== RIGHT 30% ===== -->
+    <div class="w-full lg:w-[30%] h-full bg-white flex flex-col justify-between overflow-hidden">
+        <div class="w-full h-full flex flex-col justify-between px-9 py-8">
+
+            <!-- TOP: tagline -->
+            <div class="fadeup">
+                <p class="font-display text-lg italic text-purple-300 tracking-wide">&ldquo; Elegance in Every Thread &rdquo;</p>
+                <div class="mt-3 w-16 h-[2px] bg-gradient-to-r from-purple-400 to-purple-100 rounded-full"></div>
             </div>
 
-            @if($errors->any())
-                <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs">
-                    {{ $errors->first() }}
+            <!-- MIDDLE: form -->
+            <div class="fadeup d1">
+                <!-- Header -->
+                <div class="mb-7">
+                    <p class="text-xs font-semibold text-purple-500 uppercase tracking-[0.2em] mb-2">Sistem ERP</p>
+                    <h2 class="font-display text-5xl font-bold text-gray-900 leading-[1.1]">Welcome to<br>Rona Studio</h2>
+                    <p class="text-gray-400 text-base mt-3 leading-relaxed">Login untuk melanjutkan ke sistem ERP</p>
                 </div>
-            @endif
 
-            <form method="POST" action="{{ route('login.post') }}" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Email</label>
-                    <div class="relative">
-                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                        <input type="email" name="email" value="{{ old('email', 'owner@ronastudio.id') }}" required
-                               placeholder="user@example.com"
-                               class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition">
+                @if($errors->any())
+                <div class="mb-5 p-3.5 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm flex items-start gap-2">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+                @endif
+
+                @if(session('success'))
+                <div class="mb-5 p-3.5 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl text-sm flex items-start gap-2">
+                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+                @endif
+
+                <form method="POST" action="{{ route('login.post') }}" class="space-y-4 fadeup d2">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-[0.15em] mb-2">Email</label>
+                        <div class="relative">
+                            <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-400 text-sm"></i>
+                            <input type="email" name="email" value="{{ old('email', 'owner@ronastudio.id') }}" required
+                                   placeholder="owner@ronastudio.id"
+                                   class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-300 focus:border-purple-400 focus:bg-white focus:ring-2 focus:ring-purple-100 transition-all">
+                        </div>
                     </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1.5">Password</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                        <input type="password" id="password" name="password" value="password" required
-                               placeholder="Password"
-                               class="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white transition">
-                        <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                            <i class="fa-regular fa-eye" id="eyeIcon"></i>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-[0.15em] mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-400 text-sm"></i>
+                            <input type="password" id="password" name="password" value="password" required
+                                   placeholder="••••••••"
+                                   class="w-full pl-10 pr-11 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-300 focus:border-purple-400 focus:bg-white focus:ring-2 focus:ring-purple-100 transition-all">
+                            <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-500 transition">
+                                <i class="fa-regular fa-eye text-sm" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pt-1">
+                        <button type="submit" class="btn-login w-full py-3.5 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 active:scale-[0.98]">
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                            Login
                         </button>
                     </div>
-                </div>
-
-                <div class="pt-2">
-                    <button type="submit" class="w-full py-2.5 bg-[#4B2879] hover:bg-[#3D1E64] text-white font-semibold rounded-lg text-sm shadow-md transition transform active:scale-[0.98]">
-                        Login
-                    </button>
-                </div>
-
-                <div class="flex items-center justify-between pt-1">
-                    <a href="{{ route('register') }}" class="text-xs text-purple-700 hover:underline font-bold">
-                        <i class="fa-solid fa-user-plus mr-1"></i>Belum punya akun? Daftar
-                    </a>
-                    <a href="#" onclick="alert('Silakan gunakan opsi Masuk Cepat Berdasarkan Peran di bawah ini untuk mengakses sistem secara instan.')" class="text-xs text-gray-500 hover:underline font-medium">Lupa password?</a>
-                </div>
-            </form>
-
-            <!-- Quick Role Access Pills for Evaluator / Testing -->
-            <div class="mt-8 pt-6 border-t border-gray-100">
-                <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                    <i class="fa-solid fa-bolt text-amber-500"></i> Masuk Cepat Berdasarkan Peran (SR-16):
-                </div>
-                <div class="grid grid-cols-3 gap-1.5 text-xs">
-                    <a href="{{ route('quick-login', 'owner') }}" class="p-2 text-center bg-purple-50 hover:bg-purple-100 text-purple-800 rounded border border-purple-200 font-medium transition">
-                        Owner
-                    </a>
-                    <a href="{{ route('quick-login', 'sales') }}" class="p-2 text-center bg-blue-50 hover:bg-blue-100 text-blue-800 rounded border border-blue-200 font-medium transition">
-                        Sales
-                    </a>
-                    <a href="{{ route('quick-login', 'warehouse') }}" class="p-2 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded border border-emerald-200 font-medium transition">
-                        Gudang
-                    </a>
-                    <a href="{{ route('quick-login', 'procurement') }}" class="p-2 text-center bg-amber-50 hover:bg-amber-100 text-amber-800 rounded border border-amber-200 font-medium transition">
-                        Procurement
-                    </a>
-                    <a href="{{ route('quick-login', 'finance') }}" class="p-2 text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded border border-indigo-200 font-medium transition">
-                        Finance
-                    </a>
-                    <a href="{{ route('quick-login', 'cashier') }}" class="p-2 text-center bg-rose-50 hover:bg-rose-100 text-rose-800 rounded border border-rose-200 font-medium transition">
-                        Kasir
-                    </a>
-                </div>
+                    <div class="flex items-center justify-between">
+                        <a href="{{ route('register') }}" class="text-sm text-purple-600 hover:text-purple-800 font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-user-plus text-xs"></i>
+                            Belum punya akun? Daftar
+                        </a>
+                        <a href="#" onclick="alert('Hubungi administrator.')" class="text-sm text-gray-400 hover:text-gray-600 transition">Lupa password?</a>
+                    </div>
+                </form>
             </div>
+
+            <!-- BOTTOM: modules -->
+            <div class="fadeup d3">
+                <div class="w-full h-px bg-gradient-to-r from-purple-200 via-purple-100 to-transparent mb-5"></div>
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-4">Modul Sistem</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="text-center py-3 px-2 rounded-xl bg-purple-50 border border-purple-100">
+                        <i class="fa-solid fa-gauge-high text-purple-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-purple-700 leading-tight block">Dashboard</span>
+                    </div>
+                    <div class="text-center py-3 px-2 rounded-xl bg-blue-50 border border-blue-100">
+                        <i class="fa-solid fa-basket-shopping text-blue-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-blue-700 leading-tight block">Penjualan</span>
+                    </div>
+                    <div class="text-center py-3 px-2 rounded-xl bg-emerald-50 border border-emerald-100">
+                        <i class="fa-solid fa-boxes-stacked text-emerald-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-emerald-700 leading-tight block">Persediaan</span>
+                    </div>
+                    <div class="text-center py-3 px-2 rounded-xl bg-amber-50 border border-amber-100">
+                        <i class="fa-solid fa-cart-flatbed text-amber-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-amber-700 leading-tight block">Pembelian</span>
+                    </div>
+                    <div class="text-center py-3 px-2 rounded-xl bg-rose-50 border border-rose-100">
+                        <i class="fa-solid fa-cash-register text-rose-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-rose-700 leading-tight block">POS</span>
+                    </div>
+                    <div class="text-center py-3 px-2 rounded-xl bg-indigo-50 border border-indigo-100">
+                        <i class="fa-solid fa-receipt text-indigo-500 text-base mb-1.5 block"></i>
+                        <span class="text-[11px] font-semibold text-indigo-700 leading-tight block">Akuntansi</span>
+                    </div>
+                </div>
+                <p class="text-center text-[10px] text-gray-300 mt-4 tracking-wider">&copy; {{ date('Y') }} PT Rona Busana Nusantara</p>
+            </div>
+
         </div>
     </div>
 
@@ -130,12 +188,10 @@
             const icon = document.getElementById('eyeIcon');
             if (pwd.type === 'password') {
                 pwd.type = 'text';
-                icon.classList.remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
             } else {
                 pwd.type = 'password';
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
             }
         }
     </script>

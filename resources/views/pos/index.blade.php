@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Point of Sale (POS)')
 
@@ -202,7 +202,7 @@
                     <span class="font-mono font-semibold text-gray-800" id="subtotalDisplay">Rp 0</span>
                 </div>
                 <div class="flex justify-between text-gray-500">
-                    <span>PPN 11% (SR-17)</span>
+                    <span>PPN 11%</span>
                     <span class="font-mono font-semibold text-gray-800" id="taxDisplay">Rp 0</span>
                 </div>
                 <div class="flex justify-between text-base font-black text-gray-900 pt-2 border-t border-gray-100">
@@ -367,7 +367,7 @@
 <div id="modalCloseSession" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Rekonsiliasi & Tutup Sesi POS (S-15)</h3>
+            <h3 class="text-base font-bold text-gray-900">Rekonsiliasi & Tutup Sesi POS</h3>
             <button onclick="document.getElementById('modalCloseSession').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -405,7 +405,7 @@
             </div>
 
             <div>
-                <label class="block font-semibold text-gray-700 mb-1">Catatan Penjelasan Selisih (SR-15)</label>
+                <label class="block font-semibold text-gray-700 mb-1">Catatan Penjelasan Selisih</label>
                 <textarea name="closing_notes" rows="2" placeholder="Jelaskan bila terdapat selisih uang fisik vs jurnal sistem..." class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs"></textarea>
             </div>
 
@@ -432,7 +432,7 @@
         const currentQtyInCart = existing ? existing.qty : 0;
 
         if (currentQtyInCart + 1 > stock) {
-            alert(`Stok tersedia di butik hanya ${stock} unit. Permintaan melebihi stok ditolak (SR-04).`);
+            alert(`Stok tersedia di butik hanya ${stock} unit. Permintaan melebihi stok ditolak.`);
             return;
         }
 
@@ -449,7 +449,7 @@
         if (!item) return;
 
         if (delta > 0 && item.qty + delta > item.stock) {
-            alert(`Stok tersedia di butik hanya ${item.stock} unit (SR-04).`);
+            alert(`Stok tersedia di butik hanya ${item.stock} unit.`);
             return;
         }
 

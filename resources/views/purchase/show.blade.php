@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Detail Purchase Order ' . $order->po_number)
 
@@ -16,7 +16,7 @@
                     <h2 class="text-xl font-bold font-mono text-gray-900">{{ $order->po_number }}</h2>
                     @if($order->locked)
                         <span class="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-bold border border-red-200">
-                            <i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Terkunci (SR-08)
+                            <i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Terkunci
                         </span>
                     @endif
                 </div>
@@ -49,7 +49,7 @@
             @if($order->status === 'Confirmed')
                 @if(auth()->user()?->isWarehouse())
                     <button onclick="document.getElementById('modalReceiveStock').classList.remove('hidden')" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                        <i class="fa-solid fa-box-open mr-1"></i> Terima Barang & QC (SR-18)
+                        <i class="fa-solid fa-box-open mr-1"></i> Terima Barang & QC
                     </button>
                 @else
                     <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-xs font-semibold text-blue-800">
@@ -65,7 +65,7 @@
                         <form method="POST" action="{{ route('purchase.create-bill', $order->id) }}">
                             @csrf
                             <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                                <i class="fa-solid fa-file-invoice mr-1"></i> Buat Vendor Bill (SR-06)
+                                <i class="fa-solid fa-file-invoice mr-1"></i> Buat Vendor Bill
                             </button>
                         </form>
                     @else
@@ -206,7 +206,7 @@
                     <span class="font-mono font-semibold text-gray-800">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex justify-between text-gray-500">
-                    <span>PPN 11% (SR-17)</span>
+                    <span>PPN 11%</span>
                     <span class="font-mono font-semibold text-gray-800">Rp {{ number_format($order->tax_amount, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex justify-between text-base font-bold text-purple-900 pt-2 border-t border-gray-200">
@@ -223,7 +223,7 @@
 <div id="modalReceiveStock" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Penerimaan Barang & Quality Acceptance (SR-18)</h3>
+            <h3 class="text-base font-bold text-gray-900">Penerimaan Barang & Quality Acceptance</h3>
             <button onclick="document.getElementById('modalReceiveStock').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>

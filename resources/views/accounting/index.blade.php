@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Akuntansi (Accounting)')
 
@@ -13,7 +13,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button onclick="document.getElementById('modalPayment').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-money-check-dollar"></i> Register Payment (S-12)
+                <i class="fa-solid fa-money-check-dollar"></i> Register Payment
             </button>
             <button onclick="document.getElementById('modalManualJournal').classList.remove('hidden')" class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
                 <i class="fa-solid fa-plus"></i> Buat Jurnal
@@ -28,13 +28,13 @@
                 Jurnal Umum (General Ledger)
             </a>
             <a href="{{ route('accounting.index', ['tab' => 'invoices']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'invoices' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Faktur Penjualan / Invoices (S-10)
+                Faktur Penjualan / Invoices
             </a>
             <a href="{{ route('accounting.index', ['tab' => 'bills']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'bills' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Tagihan Vendor / Bills (S-11)
+                Tagihan Vendor / Bills
             </a>
             <a href="{{ route('accounting.index', ['tab' => 'payments']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'payments' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Pembayaran / Payments (S-12)
+                Pembayaran / Payments
             </a>
             <a href="{{ route('accounting.index', ['tab' => 'coa']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'coa' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Chart of Accounts (Bagan Akun)
@@ -105,7 +105,7 @@
         </div>
 
     @elseif($tab === 'invoices')
-        <!-- Customer Invoices (S-10) -->
+        <!-- Customer Invoices -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <h3 class="text-base font-bold text-gray-900">Faktur Penjualan Pelanggan (Customer Invoices · S-10)</h3>
             <div class="overflow-x-auto">
@@ -151,7 +151,7 @@
         </div>
 
     @elseif($tab === 'bills')
-        <!-- Vendor Bills (S-11) -->
+        <!-- Vendor Bills -->
 
         {{-- Banner vendor bill baru dari gudang --}}
         @php $newBills = $bills->where('status', 'Posted')->where('residual_amount', '>', 0)->filter(fn($b) => $b->created_at >= now()->subDay()); @endphp
@@ -222,7 +222,7 @@
         </div>
 
     @elseif($tab === 'payments')
-        <!-- Payments Register (S-12) -->
+        <!-- Payments Register -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <h3 class="text-base font-bold text-gray-900">Daftar Pembayaran (Register Payments · S-12)</h3>
             <div class="overflow-x-auto">
@@ -291,7 +291,7 @@
 <div id="modalPayment" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Register Payment (S-12)</h3>
+            <h3 class="text-base font-bold text-gray-900">Register Payment</h3>
             <button onclick="document.getElementById('modalPayment').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Kontak Pelanggan - ' . $customer->name)
 
@@ -52,7 +52,7 @@
         <!-- SR-09 Credit Limit & Exposure Breakdown -->
         <div class="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4 text-xs">
             <h4 class="font-bold text-gray-900 text-sm flex items-center justify-between">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-shield-halved text-purple-600"></i> Analisis Batas Kredit (SR-09)</span>
+                <span class="flex items-center gap-2"><i class="fa-solid fa-shield-halved text-purple-600"></i> Analisis Batas Kredit</span>
                 <span class="text-xs font-bold text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
                     Limit: Rp {{ number_format($customer->credit_limit_idr, 0, ',', '.') }}
                 </span>
@@ -67,7 +67,7 @@
                 <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
                     <div class="text-[10px] text-gray-500 uppercase font-semibold">Pesanan Belum Ditagih</div>
                     <div class="text-base font-bold text-gray-900 mt-1">Rp {{ number_format($customer->confirmed_unbilled_orders_untaxed, 0, ',', '.') }}</div>
-                    <div class="text-[10px] text-gray-400 mt-0.5">Nilai sebelum PPN (SR-09)</div>
+                    <div class="text-[10px] text-gray-400 mt-0.5">Nilai sebelum PPN</div>
                 </div>
                 <div class="bg-purple-50 p-3 rounded-xl border border-purple-200">
                     <div class="text-[10px] text-purple-700 uppercase font-bold">Total Credit Exposure</div>

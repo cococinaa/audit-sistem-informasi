@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Penjualan')
 
@@ -26,13 +26,13 @@
                 Penawaran (Draft/RFQ)
             </a>
             <a href="{{ route('sales.index', ['tab' => 'returns']) }}" class="pb-3 border-b-2 {{ $tab === 'returns' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Retur Penjualan (S-16)
+                Retur Penjualan
             </a>
             <a href="{{ route('sales.index', ['tab' => 'crm']) }}" class="pb-3 border-b-2 {{ $tab === 'crm' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                CRM Pipeline (S-04)
+                CRM Pipeline
             </a>
             <a href="{{ route('sales.index', ['tab' => 'customers']) }}" class="pb-3 border-b-2 {{ $tab === 'customers' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Kontak Pelanggan & Credit Limit (S-02)
+                Kontak Pelanggan & Credit Limit
             </a>
         </nav>
     </div>
@@ -133,8 +133,8 @@
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <h3 class="text-base font-bold text-gray-900">Daftar Retur Barang & Nota Kredit (S-16)</h3>
-                    <p class="text-xs text-gray-500">Barang layak jual masuk stok toko & balik HPP; barang cacat masuk QC-HOLD (SR-11)</p>
+                    <h3 class="text-base font-bold text-gray-900">Daftar Retur Barang & Nota Kredit</h3>
+                    <p class="text-xs text-gray-500">Barang layak jual masuk stok toko & balik HPP; barang cacat masuk QC-HOLD</p>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -145,7 +145,7 @@
                             <th class="py-2.5 px-3">Referensi Asal</th>
                             <th class="py-2.5 px-3">SKU</th>
                             <th class="py-2.5 px-3">Qty</th>
-                            <th class="py-2.5 px-3">Kondisi (SR-11)</th>
+                            <th class="py-2.5 px-3">Kondisi</th>
                             <th class="py-2.5 px-3">Lokasi Tujuan</th>
                             <th class="py-2.5 px-3 text-right">Refund</th>
                             <th class="py-2.5 px-3">Status</th>
@@ -272,8 +272,8 @@
         <!-- Kontak Pelanggan & Credit Exposure Matrix (S-02, F-02, F-10, SR-09) -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
             <div>
-                <h3 class="text-base font-bold text-gray-900">Kontak Pelanggan & Kontrol Batas Kredit (S-02)</h3>
-                <p class="text-xs text-gray-500">Credit Exposure = Saldo Piutang Terbuka + Pesanan Terkonfirmasi Belum Ditagih (SR-09)</p>
+                <h3 class="text-base font-bold text-gray-900">Kontak Pelanggan & Kontrol Batas Kredit</h3>
+                <p class="text-xs text-gray-500">Credit Exposure = Saldo Piutang Terbuka + Pesanan Terkonfirmasi Belum Ditagih</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left">
@@ -285,7 +285,7 @@
                             <th class="py-2.5 px-3">Kota</th>
                             <th class="py-2.5 px-3">Syarat Bayar</th>
                             <th class="py-2.5 px-3 text-right">Credit Limit</th>
-                            <th class="py-2.5 px-3 text-right">Credit Exposure (SR-09)</th>
+                            <th class="py-2.5 px-3 text-right">Credit Exposure</th>
                             <th class="py-2.5 px-3 text-right">Sisa Ruang Kredit</th>
                         </tr>
                     </thead>

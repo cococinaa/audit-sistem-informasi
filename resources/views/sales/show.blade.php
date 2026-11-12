@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Detail Order ' . $order->order_number)
 
@@ -17,7 +17,7 @@
                     <h2 class="text-xl font-bold font-mono text-gray-900">{{ $order->order_number }}</h2>
                     @if($order->locked)
                         <span class="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-bold border border-red-200" title="SR-08: Dokumen Terkunci">
-                            <i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Terkunci (SR-08)
+                            <i class="fa-solid fa-lock text-[9px] mr-0.5"></i> Terkunci
                         </span>
                     @endif
                 </div>
@@ -219,11 +219,11 @@
                     <div>Indonesia</div>
                 </div>
 
-                <!-- Credit limit status box (SR-09) -->
+                <!-- Credit limit status box -->
                 @if($order->customer)
                     <div class="p-3 bg-purple-50/70 rounded-xl border border-purple-200 text-xs space-y-1">
                         <div class="flex items-center justify-between text-purple-900 font-bold">
-                            <span>Status Credit Limit (SR-09):</span>
+                            <span>Status Credit Limit:</span>
                             <span>Rp {{ number_format($order->customer->credit_limit_idr, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-gray-600">
@@ -284,7 +284,7 @@
                     <span class="font-mono font-semibold text-gray-800">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex justify-between text-gray-500">
-                    <span>PPN 11% (SR-17)</span>
+                    <span>PPN 11%</span>
                     <span class="font-mono font-semibold text-gray-800">Rp {{ number_format($order->tax_amount, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex justify-between text-base font-bold text-purple-900 pt-2 border-t border-gray-200">
@@ -298,7 +298,7 @@
     <!-- Related Audit Log / History Notes -->
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
         <h4 class="font-bold text-gray-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-clock-rotate-left text-purple-600"></i> Log Notes & Jejak Audit (SR-16)
+            <i class="fa-solid fa-clock-rotate-left text-purple-600"></i> Log Notes & Jejak Audit
         </h4>
         <div class="space-y-2">
             @forelse($logs as $log)

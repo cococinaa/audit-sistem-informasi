@@ -100,37 +100,40 @@
                 <span>Dashboard</span>
             </a>
 
-            {{-- Operational menus (owner & master_admin see all) --}}
-            @if(auth()->user()?->isSales())
+            {{-- Penjualan: hanya Sales & Finance (bukan Owner) --}}
+            @if(in_array(auth()->user()?->role, ['sales', 'finance', 'master_admin']))
             <a href="{{ route('sales.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('sales.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-basket-shopping w-5 text-center text-purple-300"></i>
                 <span>Penjualan</span>
             </a>
             @endif
 
-            {{-- Menu Pembelian: Procurement (buat PO), Finance & Owner (approve + vendor bill) --}}
-            @if(auth()->user()?->isProcurement() || auth()->user()?->isFinance())
+            {{-- Pembelian: hanya Procurement & Finance (bukan Owner) --}}
+            @if(in_array(auth()->user()?->role, ['procurement', 'finance', 'master_admin']))
             <a href="{{ route('purchase.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('purchase.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-cart-flatbed w-5 text-center text-purple-300"></i>
                 <span>Pembelian</span>
             </a>
             @endif
 
-            @if(auth()->user()?->isWarehouse())
+            {{-- Persediaan: hanya Warehouse (bukan Owner) --}}
+            @if(in_array(auth()->user()?->role, ['warehouse', 'master_admin']))
             <a href="{{ route('inventory.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('inventory.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-boxes-stacked w-5 text-center text-purple-300"></i>
                 <span>Persediaan</span>
             </a>
             @endif
 
-            @if(auth()->user()?->isCashier())
+            {{-- POS: hanya Cashier (bukan Owner) --}}
+            @if(in_array(auth()->user()?->role, ['cashier', 'master_admin']))
             <a href="{{ route('pos.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('pos.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-cash-register w-5 text-center text-purple-300"></i>
                 <span>Point of Sale</span>
             </a>
             @endif
 
-            @if(auth()->user()?->isFinance())
+            {{-- Akuntansi: hanya Finance (bukan Owner) --}}
+            @if(in_array(auth()->user()?->role, ['finance', 'master_admin']))
             <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('accounting.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-receipt w-5 text-center text-purple-300"></i>
                 <span>Akuntansi</span>

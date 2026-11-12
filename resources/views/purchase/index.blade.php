@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Pembelian (Purchase)')
 
@@ -54,7 +54,7 @@
                 Order Pembelian (PO)
             </a>
             <a href="{{ route('purchase.index', ['tab' => 'receipts']) }}" class="pb-3 border-b-2 {{ $tab === 'receipts' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-                Penerimaan Barang (S-09)
+                Penerimaan Barang
             </a>
             <a href="{{ route('purchase.index', ['tab' => 'vendors']) }}" class="pb-3 border-b-2 {{ $tab === 'vendors' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Pemasok & Pricelist
@@ -151,7 +151,7 @@
     @elseif($tab === 'receipts')
         <!-- Receipts List -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
-            <h3 class="text-base font-bold text-gray-900">Daftar Penerimaan Barang (S-09)</h3>
+            <h3 class="text-base font-bold text-gray-900">Daftar Penerimaan Barang</h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left">
                     <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
@@ -218,7 +218,7 @@
 <div id="modalCreatePo" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Buat Purchase Order Baru (S-08)</h3>
+            <h3 class="text-base font-bold text-gray-900">Buat Purchase Order Baru</h3>
             <button onclick="document.getElementById('modalCreatePo').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
                 <i class="fa-solid fa-xmark"></i>
             </button>

@@ -49,7 +49,8 @@ class User extends Authenticatable
     // ── Operational access (owner & master_admin share full ops) ─────
     public function isSales(): bool
     {
-        return in_array($this->role, ['sales', 'owner', 'master_admin']);
+        // Finance perlu akses ke Sales untuk konfirmasi pembayaran SO
+        return in_array($this->role, ['sales', 'owner', 'master_admin', 'finance']);
     }
 
     public function isWarehouse(): bool

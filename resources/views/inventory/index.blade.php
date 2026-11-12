@@ -626,8 +626,8 @@
 <script>
 let currentStockQty = 0;
 
-// Data PO lines untuk modal penerimaan — digenerate dari PHP (bukan inline blade)
-const confirmedPoData = @json($confirmedPoJson ?? []);
+// Data PO lines untuk modal penerimaan
+const confirmedPoData = {!! json_encode($confirmedPoJson ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
 
 function openReceiveModal(poId, poNumber) {
     // Set header — cast ke Number untuk hindari type mismatch (JSON int vs JS Number)

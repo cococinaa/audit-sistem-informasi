@@ -102,6 +102,20 @@
 
     // ── WAREHOUSE ────────────────────────────────────────────────────────
     elseif ($role === 'warehouse') {
+        // SO payment confirmed — siap dikirim Warehouse
+        $readyToShip = \App\Models\SalesOrder::where('status', 'Confirmed')
+            ->where('payment_confirmed', true)
+            ->whereHas('deliveryOrders', fn($q) => $q->where('status', 'Ready'))
+            ->count();
+        if ($readyToShip > 0) {
+            $notifItems[] = [
+                'type'     => 'danger',
+                'icon'     => 'fa-truck-fast',
+                'title'    => "{$readyToShip} SO Siap Dikirim — Pembayaran Dikonfirmasi Finance",
+                'subtitle' => 'Proses pengiriman & validasi DO segera',
+                'link'     => route('sales.index'),
+            ];
+        }
         // Stok habis di WH-JKT
         $outWh = \App\Models\InventoryStock::with('product')
             ->where('location_code', 'WH-JKT')
@@ -229,6 +243,32 @@
             ];
         }
 
+        // SO Confirmed menunggu konfirmasi pembayaran dari Finance
+        $waitingPayment = \App\Models\SalesOrder::where('status', 'Confirmed')
+            ->where('payment_confirmed', false)->count();
+        if ($waitingPayment > 0) {
+            $notifItems[] = [
+                'type'     => 'warning',
+                'icon'     => 'fa-clock',
+                'title'    => "{$waitingPayment} SO Menunggu Konfirmasi Pembayaran Finance",
+                'subtitle' => 'Finance belum menyetujui — pengiriman belum bisa diproses',
+                'link'     => route('sales.index'),
+            ];
+        }
+
+        // SO yang sudah disetujui Finance — siap dikirim Warehouse
+        $readyToShip = \App\Models\SalesOrder::where('status', 'Confirmed')
+            ->where('payment_confirmed', true)->count();
+        if ($readyToShip > 0) {
+            $notifItems[] = [
+                'type'     => 'success',
+                'icon'     => 'fa-truck-fast',
+                'title'    => "{$readyToShip} SO Siap Dikirim",
+                'subtitle' => 'Pembayaran sudah dikonfirmasi Finance — proses pengiriman',
+                'link'     => route('sales.index'),
+            ];
+        }
+
         // SO confirmed, delivery sudah done, belum diinvoice
         $pendingInvoice = \App\Models\SalesOrder::whereIn('status', ['Confirmed', 'Shipped'])
             ->whereDoesntHave('invoices', fn($q) => $q->whereIn('status', ['Posted', 'Paid']))
@@ -247,6 +287,19 @@
 
     // ── FINANCE ──────────────────────────────────────────────────────────
     elseif ($role === 'finance') {
+
+        // SO Confirmed menunggu konfirmasi pembayaran Finance
+        $pendingPaymentSo = \App\Models\SalesOrder::where('status', 'Confirmed')
+            ->where('payment_confirmed', false)->count();
+        if ($pendingPaymentSo > 0) {
+            $notifItems[] = [
+                'type'     => 'danger',
+                'icon'     => 'fa-circle-check',
+                'title'    => "{$pendingPaymentSo} Sales Order Menunggu Konfirmasi Pembayaran",
+                'subtitle' => 'Finance wajib konfirmasi sebelum Warehouse bisa kirim barang',
+                'link'     => route('sales.index'),
+            ];
+        }
         // Invoice posted belum lunas
         $unpaidInv = \App\Models\CustomerInvoice::where('status', 'Posted')
             ->where('residual_amount', '>', 0)->get();

@@ -16,6 +16,10 @@ class SalesOrder extends Model
         'salesperson_id',
         'status',
         'locked',
+        'payment_confirmed',
+        'payment_confirmed_by',
+        'payment_confirmed_at',
+        'payment_note',
         'subtotal',
         'tax_amount',
         'total_amount',
@@ -23,8 +27,10 @@ class SalesOrder extends Model
     ];
 
     protected $casts = [
-        'locked' => 'boolean',
-        'order_date' => 'date',
+        'locked'               => 'boolean',
+        'payment_confirmed'    => 'boolean',
+        'order_date'           => 'date',
+        'payment_confirmed_at' => 'datetime',
     ];
 
     public function customer()

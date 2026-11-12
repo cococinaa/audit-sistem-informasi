@@ -70,7 +70,8 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-gray-700">
                         @forelse($orders->filter(fn($o) => $tab === 'quotations' ? $o->status === 'Draft' : $o->status !== 'Draft') as $order)
-                            <tr class="hover:bg-purple-50/30 transition">
+                            @php $needsPaymentConfirm = $order->status === 'Confirmed' && !$order->payment_confirmed; @endphp
+                            <tr class="hover:bg-purple-50/30 transition {{ $needsPaymentConfirm && auth()->user()?->isFinance() ? 'bg-amber-50/40' : '' }}">
                                 <td class="py-3 px-4 font-bold font-mono text-purple-900">
                                     <a href="{{ route('sales.show', $order->id) }}" class="hover:underline">
                                         {{ $order->order_number }}
@@ -95,6 +96,16 @@
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold {{ $badgeClass }}">
                                         {{ $order->status }}
                                     </span>
+                                    @if($needsPaymentConfirm)
+                                        <span class="ml-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[9px] font-bold border border-amber-200">
+                                            <i class="fa-solid fa-clock text-[8px] mr-0.5"></i>
+                                            {{ auth()->user()?->isFinance() ? 'Perlu Konfirmasi' : 'Menunggu Finance' }}
+                                        </span>
+                                    @elseif($order->status === 'Confirmed' && $order->payment_confirmed)
+                                        <span class="ml-1 px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[9px] font-bold border border-emerald-200">
+                                            <i class="fa-solid fa-circle-check text-[8px] mr-0.5"></i> Siap Kirim
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-right font-bold text-gray-900">
                                     Rp {{ number_format($order->total_amount, 0, ',', '.') }}

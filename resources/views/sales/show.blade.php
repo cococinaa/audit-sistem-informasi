@@ -28,42 +28,114 @@
         <!-- Odoo-style Status Pipeline Pills & Action Buttons -->
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
             <!-- Action buttons -->
-            <div class="flex items-center gap-2">
-                @if($order->status === 'Draft')
+            <div class="flex items-center gap-2 flex-wrap">
+
+                {{-- Sales: Konfirmasi SO (Draft → Confirmed) --}}
+                @if($order->status === 'Draft' && auth()->user()?->role === 'sales')
                     <form method="POST" action="{{ route('sales.confirm', $order->id) }}">
                         @csrf
                         <button type="submit" class="px-4 py-1.5 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                            <i class="fa-solid fa-check mr-1"></i> Konfirmasi Order (SR-07/09/10)
+                            <i class="fa-solid fa-check mr-1"></i> Konfirmasi Order
                         </button>
                     </form>
                 @endif
 
-                @if($order->status === 'Confirmed' || $order->status === 'Waiting')
+                {{-- Finance: Konfirmasi Pembayaran --}}
+                @if($order->status === 'Confirmed' && !$order->payment_confirmed)
+                    @if(auth()->user()?->role === 'finance' || auth()->user()?->isOwner())
+                        <button onclick="document.getElementById('modalConfirmPayment').classList.remove('hidden')"
+                                class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-circle-check mr-1"></i> Konfirmasi Pembayaran
+                        </button>
+                    @else
+                        <div class="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-amber-800">
+                            <i class="fa-solid fa-clock text-amber-500"></i>
+                            Menunggu Konfirmasi Pembayaran Finance
+                        </div>
+                    @endif
+                @endif
+
+                {{-- Badge: Pembayaran sudah dikonfirmasi --}}
+                @if($order->payment_confirmed)
+                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-800">
+                        <i class="fa-solid fa-circle-check text-emerald-500"></i>
+                        Bayar OK · {{ $order->payment_confirmed_by }}
+                    </div>
+                @endif
+
+                {{-- Sales: Kirim Barang (hanya setelah Finance konfirmasi bayar) --}}
+                @if(in_array($order->status, ['Confirmed', 'Waiting']) && $order->payment_confirmed && auth()->user()?->role === 'sales')
                     <form method="POST" action="{{ route('sales.deliver', $order->id) }}">
                         @csrf
                         <button type="submit" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                            <i class="fa-solid fa-truck-fast mr-1"></i> Kirim (Delivery)
+                            <i class="fa-solid fa-truck-fast mr-1"></i> Proses Pengiriman
                         </button>
                     </form>
                 @endif
 
-                @if($order->status === 'Shipped' || $order->lines->sum('delivered_qty') > 0)
+                {{-- Sales: Buat Invoice (setelah barang terkirim — TIDAK perlu tunggu Finance lagi) --}}
+                @if($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && auth()->user()?->role === 'sales')
                     <form method="POST" action="{{ route('sales.invoice', $order->id) }}">
                         @csrf
-                        <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                            <i class="fa-solid fa-file-invoice mr-1"></i> Create Invoice (SR-02)
+                        <button type="submit" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-file-invoice mr-1"></i> Buat Invoice
+                        </button>
+                    </form>
+                @elseif($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && auth()->user()?->isOwner())
+                    <form method="POST" action="{{ route('sales.invoice', $order->id) }}">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-file-invoice mr-1"></i> Buat Invoice
                         </button>
                     </form>
                 @endif
+
+                {{-- Sales: Selesaikan Pesanan (setelah invoice dibuat) --}}
+                @if($order->invoices->where('status', '!=', 'Cancelled')->count() > 0 && $order->status !== 'Done' && auth()->user()?->role === 'sales')
+                    <form method="POST" action="{{ route('sales.complete', $order->id) }}">
+                        @csrf
+                        <button type="submit"
+                                onclick="return confirm('Konfirmasi bahwa pesanan {{ $order->order_number }} telah selesai sepenuhnya?')"
+                                class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-check-double mr-1"></i> Selesaikan Pesanan
+                        </button>
+                    </form>
+                @endif
+
+                {{-- Badge Done --}}
+                @if($order->status === 'Done')
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 border border-emerald-300 rounded-lg text-xs font-bold text-emerald-800">
+                        <i class="fa-solid fa-check-double"></i> Pesanan Selesai
+                    </div>
+                @endif
+
             </div>
 
-            <!-- Status Indicator -->
-            <div class="flex items-center text-xs font-semibold bg-gray-100 rounded-lg p-1 border border-gray-200">
-                <span class="px-3 py-1 rounded {{ $order->status === 'Draft' ? 'bg-purple-700 text-white font-bold' : 'text-gray-500' }}">Draft</span>
-                <i class="fa-solid fa-angle-right text-gray-400 text-[10px] mx-1"></i>
-                <span class="px-3 py-1 rounded {{ $order->status === 'Confirmed' ? 'bg-purple-700 text-white font-bold' : 'text-gray-500' }}">Confirmed</span>
-                <i class="fa-solid fa-angle-right text-gray-400 text-[10px] mx-1"></i>
-                <span class="px-3 py-1 rounded {{ in_array($order->status, ['Shipped', 'Done']) ? 'bg-purple-700 text-white font-bold' : 'text-gray-500' }}">Shipped</span>
+            <!-- Status Pipeline -->
+            <div class="flex items-center text-[10px] font-semibold bg-gray-100 rounded-lg p-1 border border-gray-200 flex-wrap gap-0.5">
+                <span class="px-2 py-1 rounded {{ $order->status === 'Draft' ? 'bg-purple-700 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-file-pen mr-0.5"></i>Draft
+                </span>
+                <i class="fa-solid fa-angle-right text-gray-300 mx-0.5"></i>
+                <span class="px-2 py-1 rounded {{ $order->status === 'Confirmed' && !$order->payment_confirmed ? 'bg-purple-700 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-check mr-0.5"></i>Confirmed
+                </span>
+                <i class="fa-solid fa-angle-right text-gray-300 mx-0.5"></i>
+                <span class="px-2 py-1 rounded {{ $order->payment_confirmed ? 'bg-emerald-600 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-circle-dollar-to-slot mr-0.5"></i>Bayar OK
+                </span>
+                <i class="fa-solid fa-angle-right text-gray-300 mx-0.5"></i>
+                <span class="px-2 py-1 rounded {{ in_array($order->status, ['Shipped', 'Done']) ? 'bg-blue-600 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-truck mr-0.5"></i>Shipped
+                </span>
+                <i class="fa-solid fa-angle-right text-gray-300 mx-0.5"></i>
+                <span class="px-2 py-1 rounded {{ $order->invoices->where('status','!=','Cancelled')->count() > 0 ? 'bg-indigo-600 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-file-invoice mr-0.5"></i>Invoiced
+                </span>
+                <i class="fa-solid fa-angle-right text-gray-300 mx-0.5"></i>
+                <span class="px-2 py-1 rounded {{ $order->status === 'Done' ? 'bg-emerald-700 text-white' : 'text-gray-400' }}">
+                    <i class="fa-solid fa-check-double mr-0.5"></i>Done
+                </span>
             </div>
         </div>
     </div>
@@ -246,4 +318,49 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Konfirmasi Pembayaran oleh Finance -->
+<div id="modalConfirmPayment" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                Konfirmasi Pembayaran SO
+            </h3>
+            <button onclick="document.getElementById('modalConfirmPayment').classList.add('hidden')"
+                    class="text-gray-400 hover:text-gray-600">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs space-y-1">
+            <div class="font-bold text-emerald-800">{{ $order->order_number }} — {{ $order->customer?->name }}</div>
+            <div class="text-emerald-700">Total: <strong>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</strong></div>
+            <div class="text-emerald-600 mt-1">Dengan mengkonfirmasi, Warehouse akan mendapat izin untuk memproses pengiriman barang.</div>
+        </div>
+
+        <form method="POST" action="{{ route('sales.confirm-payment', $order->id) }}" class="space-y-3 text-xs">
+            @csrf
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">
+                    Catatan Pembayaran (opsional)
+                </label>
+                <input type="text" name="payment_note"
+                       placeholder="Contoh: DP 50% diterima via transfer BCA, sisanya Net 14"
+                       class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            </div>
+            <div class="pt-2 flex gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalConfirmPayment').classList.add('hidden')"
+                        class="flex-1 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow transition">
+                    <i class="fa-solid fa-check mr-1"></i> Ya, Konfirmasi Pembayaran
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection

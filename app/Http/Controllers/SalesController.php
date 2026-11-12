@@ -80,12 +80,75 @@ class SalesController extends Controller
         }
     }
 
+    /**
+     * Finance konfirmasi pembayaran SO — wajib sebelum Warehouse bisa kirim barang
+     */
+    public function confirmPayment(Request $request, int $id)
+    {
+        // Hanya Finance atau Owner yang bisa konfirmasi pembayaran
+        if (!Auth::user()->hasRole(['owner', 'finance'])) {
+            return back()->with('error', 'Akses ditolak: Hanya Finance atau Owner yang dapat mengkonfirmasi pembayaran.');
+        }
+
+        $order = SalesOrder::findOrFail($id);
+
+        if (!in_array($order->status, ['Confirmed', 'Shipped'])) {
+            return back()->with('error', 'Hanya SO berstatus Confirmed yang dapat dikonfirmasi pembayarannya.');
+        }
+
+        $data = $request->validate([
+            'payment_note' => 'nullable|string|max:255',
+        ]);
+
+        $order->update([
+            'payment_confirmed'    => true,
+            'payment_confirmed_by' => Auth::user()->name . ' (' . Auth::user()->role . ')',
+            'payment_confirmed_at' => now(),
+            'payment_note'         => $data['payment_note'] ?? 'Pembayaran dikonfirmasi oleh Finance.',
+        ]);
+
+        AuditService::log(
+            'PAYMENT_CONFIRMED_BY_FINANCE',
+            'SalesOrder',
+            $order->order_number,
+            "Pembayaran SO {$order->order_number} dikonfirmasi oleh " . Auth::user()->name . ". Warehouse kini dapat memproses pengiriman.",
+            Auth::user()
+        );
+
+        AuditService::trail(
+            'SO_PAYMENT_CONFIRMED',
+            'Sales',
+            'SalesOrder',
+            $order->order_number,
+            'payment_confirmed',
+            ['payment_confirmed' => false],
+            ['payment_confirmed' => true, 'confirmed_by' => Auth::user()->name, 'note' => $data['payment_note'] ?? null],
+            "Finance mengkonfirmasi pembayaran SO {$order->order_number}",
+            Auth::user()
+        );
+
+        return redirect()->route('sales.show', $order->id)
+            ->with('success', "Pembayaran SO {$order->order_number} berhasil dikonfirmasi! Warehouse kini dapat memproses pengiriman.");
+    }
+
     public function deliver(Request $request, int $id)
     {
         $order = SalesOrder::findOrFail($id);
         $do = $order->deliveryOrders()->where('status', 'Ready')->first();
         if (!$do) {
             return back()->with('error', 'Tidak ada Delivery Order yang siap dikirim.');
+        }
+
+        // Blokir pengiriman jika Finance belum konfirmasi pembayaran
+        if (!$order->payment_confirmed) {
+            AuditService::log(
+                'REJECT_DELIVERY_PAYMENT_NOT_CONFIRMED',
+                'SalesOrder',
+                $order->order_number,
+                "Pengiriman ditolak: Finance belum mengkonfirmasi pembayaran SO {$order->order_number}.",
+                Auth::user()
+            );
+            return back()->with('error', 'Pengiriman ditolak: Finance belum mengkonfirmasi pembayaran untuk order ini. Hubungi tim Finance.');
         }
 
         $doneQtys = $request->input('done_qtys', []);
@@ -133,6 +196,51 @@ class SalesController extends Controller
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Sales selesaikan pesanan setelah invoice dibuat dan dicetak
+     */
+    public function complete(int $id)
+    {
+        if (Auth::user()->role !== 'sales' && !Auth::user()->isOwner()) {
+            return back()->with('error', 'Hanya Sales yang dapat menyelesaikan pesanan.');
+        }
+
+        $order = SalesOrder::with('invoices', 'lines')->findOrFail($id);
+
+        if ($order->invoices->where('status', '!=', 'Cancelled')->count() === 0) {
+            return back()->with('error', 'Invoice belum dibuat. Buat invoice terlebih dahulu sebelum menyelesaikan pesanan.');
+        }
+
+        if ($order->status === 'Done') {
+            return back()->with('error', 'Pesanan sudah berstatus Done.');
+        }
+
+        $order->update(['status' => 'Done']);
+
+        AuditService::log(
+            'ORDER_COMPLETED',
+            'SalesOrder',
+            $order->order_number,
+            "Pesanan {$order->order_number} diselesaikan oleh " . Auth::user()->name . ". Invoice sudah dibuat dan pesanan ditutup.",
+            Auth::user()
+        );
+
+        AuditService::trail(
+            'SO_STATUS_CHANGED',
+            'Sales',
+            'SalesOrder',
+            $order->order_number,
+            'status',
+            ['status' => $order->getOriginal('status')],
+            ['status' => 'Done'],
+            "Pesanan {$order->order_number} diselesaikan oleh Sales",
+            Auth::user()
+        );
+
+        return redirect()->route('sales.show', $order->id)
+            ->with('success', "Pesanan {$order->order_number} berhasil diselesaikan!");
     }
 
     public function customerShow(string $id)

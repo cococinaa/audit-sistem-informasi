@@ -148,124 +148,113 @@ class PurchaseService
             ? PurchaseOrder::findOrFail($poIdOrNumber)
             : PurchaseOrder::where('po_number', $poIdOrNumber)->firstOrFail();
 
-        return DB::transaction(function () use ($po, $receiptLinesData, $actor) {
+        $totalAccepted = 0;
+
+        // ── Langkah 1: Simpan penerimaan & QC dalam transaction ──
+        $receipt = DB::transaction(function () use ($po, $receiptLinesData, $actor, &$totalAccepted) {
             $receiptNumber = 'WH/IN/' . str_pad(StockReceipt::count() + 9, 4, '0', STR_PAD_LEFT);
             $totalPhysical = 0;
-            $totalAccepted = 0;
             $totalRejected = 0;
             $totalAcceptedValue = 0;
 
             $receipt = StockReceipt::create([
-                'receipt_number' => $receiptNumber,
-                'purchase_order_id' => $po->id,
-                'location_code' => $po->receipt_location_code,
-                'status' => 'Draft',
+                'receipt_number'   => $receiptNumber,
+                'purchase_order_id'=> $po->id,
+                'location_code'    => $po->receipt_location_code,
+                'status'           => 'Draft',
             ]);
 
             foreach ($receiptLinesData as $lineData) {
-                $poLineId = $lineData['purchase_order_line_id'];
-                $poLine = PurchaseOrderLine::findOrFail($poLineId);
-
+                $poLine   = PurchaseOrderLine::findOrFail($lineData['purchase_order_line_id']);
                 $physical = (int)$lineData['physical_received_qty'];
                 $accepted = (int)$lineData['accepted_qty'];
                 $rejected = (int)($lineData['rejected_qty'] ?? 0);
 
-                // SR-18 Validation: Accepted + Rejected <= Physical
                 if ($accepted + $rejected > $physical) {
-                    AuditService::trail('REJECT_INVALID_RECEIPT_QTY', 'Purchase', 'StockReceipt', $receiptNumber, null, ['physical' => $physical], ['accepted' => $accepted, 'rejected' => $rejected], "Penerimaan ditolak: Accepted+Rejected > Fisik (SR-18).", $actor);
-                    throw new Exception("Penerimaan tidak valid: Jumlah barang diterima baik ({$accepted}) dan ditolak ({$rejected}) tidak boleh melebihi fisik yang diterima ({$physical}) (SR-18).");
+                    throw new Exception("Penerimaan tidak valid: Accepted ({$accepted}) + Rejected ({$rejected}) > Fisik ({$physical}) — SR-18.");
                 }
 
-                $unitCost = (float)$poLine->unit_price;
+                $unitCost      = (float)$poLine->unit_price;
                 $acceptedValue = $accepted * $unitCost;
 
-                $totalPhysical += $physical;
-                $totalAccepted += $accepted;
-                $totalRejected += $rejected;
+                $totalPhysical      += $physical;
+                $totalAccepted      += $accepted;
+                $totalRejected      += $rejected;
                 $totalAcceptedValue += $acceptedValue;
 
                 StockReceiptLine::create([
-                    'stock_receipt_id' => $receipt->id,
+                    'stock_receipt_id'       => $receipt->id,
                     'purchase_order_line_id' => $poLine->id,
-                    'variant_sku' => $poLine->variant_sku,
-                    'physical_received_qty' => $physical,
-                    'accepted_qty' => $accepted,
-                    'rejected_qty' => $rejected,
-                    'unit_cost' => $unitCost,
-                    'total_cost' => $acceptedValue,
+                    'variant_sku'            => $poLine->variant_sku,
+                    'physical_received_qty'  => $physical,
+                    'accepted_qty'           => $accepted,
+                    'rejected_qty'           => $rejected,
+                    'unit_cost'              => $unitCost,
+                    'total_cost'             => $acceptedValue,
                 ]);
 
-                // Update PO line received counts
                 $poLine->increment('received_accepted_qty', $accepted);
                 $poLine->increment('received_rejected_qty', $rejected);
 
-                // Audit Trail: catat perubahan stock krusial (before & after)
+                // Stok masuk
                 $stockBefore = \App\Models\InventoryStock::where('variant_sku', $poLine->variant_sku)
                     ->where('location_code', $po->receipt_location_code)->first();
-                $beforeOnHand = $stockBefore ? (int)$stockBefore->on_hand : 0;
+                $beforeQty = $stockBefore ? (int)$stockBefore->on_hand : 0;
 
-                // SR-18: Accepted goes to WH-JKT sellable stock
                 if ($accepted > 0) {
                     InventoryService::addStock($poLine->variant_sku, $po->receipt_location_code, $accepted, $actor);
-                    AuditService::trail(
-                        'STOCK_RECEIVED_ACCEPTED',
-                        'Inventory',
-                        'InventoryStock',
-                        "{$poLine->variant_sku}@{$po->receipt_location_code}",
-                        'on_hand',
-                        ['on_hand' => $beforeOnHand, 'location' => $po->receipt_location_code],
-                        ['on_hand' => $beforeOnHand + $accepted, 'location' => $po->receipt_location_code],
-                        "Receipt {$receiptNumber}: +{$accepted} unit {$poLine->variant_sku} diterima & lolos QC",
-                        $actor
-                    );
+                    AuditService::trail('STOCK_RECEIVED_ACCEPTED', 'Inventory', 'InventoryStock',
+                        "{$poLine->variant_sku}@{$po->receipt_location_code}", 'on_hand',
+                        ['on_hand' => $beforeQty],
+                        ['on_hand' => $beforeQty + $accepted],
+                        "Receipt {$receiptNumber}: +{$accepted} unit {$poLine->variant_sku} lolos QC", $actor);
                 }
-
-                // SR-18: Rejected goes to QC-HOLD quarantine (non-sellable tracking)
                 if ($rejected > 0) {
                     InventoryService::addStock($poLine->variant_sku, 'QC-HOLD', $rejected, $actor);
-                    AuditService::trail('STOCK_QUARANTINED', 'Inventory', 'InventoryStock', "{$poLine->variant_sku}@QC-HOLD", 'on_hand', ['on_hand' => 0], ['on_hand' => $rejected], "Barang cacat/reject {$rejected} unit SKU {$poLine->variant_sku} → karantina QC-HOLD (SR-18).", $actor);
+                    AuditService::trail('STOCK_QUARANTINED', 'Inventory', 'InventoryStock',
+                        "{$poLine->variant_sku}@QC-HOLD", 'on_hand',
+                        ['on_hand' => 0], ['on_hand' => $rejected],
+                        "Receipt {$receiptNumber}: {$rejected} unit cacat → QC-HOLD (SR-18)", $actor);
                 }
             }
 
             $receipt->update([
-                'status' => 'Done',
-                'physically_received_total' => $totalPhysical,
-                'accepted_qty_total' => $totalAccepted,
-                'rejected_qty_total' => $totalRejected,
-                'accepted_value' => $totalAcceptedValue,
+                'status'                   => 'Done',
+                'physically_received_total'=> $totalPhysical,
+                'accepted_qty_total'       => $totalAccepted,
+                'rejected_qty_total'       => $totalRejected,
+                'accepted_value'           => $totalAcceptedValue,
             ]);
 
-            // Post GRNI clearing journal
             AccountingService::postStockReceipt($receipt, $actor);
 
-            AuditService::trail('STOCK_RECEIPT_COMPLETED', 'Purchase', 'StockReceipt', $receiptNumber, 'status', ['status' => 'Draft'], ['status' => 'Done', 'physical' => $totalPhysical, 'accepted' => $totalAccepted, 'rejected' => $totalRejected, 'accepted_value' => $totalAcceptedValue], "Penerimaan & QC selesai. Fisik: {$totalPhysical}, Layak: {$totalAccepted}, Cacat: {$totalRejected}.", $actor);
-
-            // ── Auto-create Vendor Bill setelah barang diterima (Three-Way Match SR-06) ──
-            // Finance tidak perlu buat manual — bill langsung muncul di Akuntansi untuk dibayar
-            // Pass null sebagai actor agar bypass RBAC check (ini system action, bukan user manual)
-            if ($totalAccepted > 0) {
-                try {
-                    $bill = self::createVendorBillFromOrder($po, $receipt->id, null);
-                    AuditService::log(
-                        'VENDOR_BILL_AUTO_CREATED',
-                        'VendorBill',
-                        $bill->bill_number,
-                        "Vendor Bill {$bill->bill_number} otomatis dibuat setelah penerimaan barang {$receiptNumber} (Accepted: {$totalAccepted} unit). Menunggu pembayaran Finance.",
-                        $actor
-                    );
-                } catch (\Throwable $e) {
-                    AuditService::log(
-                        'VENDOR_BILL_AUTO_SKIP',
-                        'StockReceipt',
-                        $receiptNumber,
-                        "Vendor Bill tidak dibuat otomatis: " . $e->getMessage(),
-                        $actor
-                    );
-                }
+            // Update PO status ke Locked jika semua lines sudah fully received
+            $allReceived = $po->lines->every(fn($l) => 
+                (int)$l->received_accepted_qty + (int)$l->received_rejected_qty >= (int)$l->qty
+            );
+            if ($allReceived) {
+                $po->update(['status' => 'Locked']);
             }
+
+            AuditService::log('STOCK_RECEIPT_COMPLETED', 'StockReceipt', $receiptNumber,
+                "Penerimaan & QC selesai. Fisik: {$totalPhysical}, Layak: {$totalAccepted}, Cacat: {$totalRejected}." . ($allReceived ? " PO {$po->po_number} dikunci." : ''), $actor);
 
             return $receipt;
         });
+
+        // ── Langkah 2: Auto-create Vendor Bill DI LUAR transaction (hindari nested transaction) ──
+        if ($totalAccepted > 0) {
+            try {
+                $bill = self::createVendorBillFromOrder($po, $receipt->id, null);
+                AuditService::log('VENDOR_BILL_AUTO_CREATED', 'VendorBill', $bill->bill_number,
+                    "Vendor Bill {$bill->bill_number} otomatis dibuat setelah penerimaan {$receipt->receipt_number}. Menunggu pembayaran Finance.", $actor);
+            } catch (\Throwable $e) {
+                AuditService::log('VENDOR_BILL_AUTO_SKIP', 'StockReceipt', $receipt->receipt_number,
+                    "Vendor Bill tidak dibuat otomatis: " . $e->getMessage(), $actor);
+            }
+        }
+
+        return $receipt;
     }
 
     /**
@@ -384,3 +373,4 @@ class PurchaseService
         });
     }
 }
+

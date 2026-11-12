@@ -42,7 +42,10 @@ class InventoryController extends Controller
         $deliveryOrders = DeliveryOrder::with(['salesOrder.customer', 'lines.product'])->latest()->get();
         $receipts = StockReceipt::with(['purchaseOrder.vendor', 'lines.product'])->latest()->get();
         $transfers = InternalTransfer::with('product')->latest()->get();
-        $confirmedPos = PurchaseOrder::where('status', 'Confirmed')->with(['vendor', 'lines.product'])->get();
+        $confirmedPos = PurchaseOrder::where('status', 'Confirmed')
+            ->with(['vendor', 'lines.product'])
+            ->whereHas('lines', fn($q) => $q->whereRaw('received_accepted_qty + received_rejected_qty < qty'))
+            ->get();
 
         // Data PO lines untuk modal penerimaan (dikirim ke JS sebagai JSON)
         $confirmedPoJson = $confirmedPos->map(function ($po) {

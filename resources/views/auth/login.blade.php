@@ -149,32 +149,44 @@
             <!-- BOTTOM: modules -->
             <div class="fadeup d3">
                 <div class="w-full h-px bg-gradient-to-r from-purple-200 via-purple-100 to-transparent mb-5"></div>
-                <p class="text-xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-4">Modul Sistem</p>
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-[0.15em] mb-4">Masuk Cepat per Modul</p>
                 <div class="grid grid-cols-3 gap-2">
-                    <div class="text-center py-3 px-2 rounded-xl bg-purple-50 border border-purple-100">
-                        <i class="fa-solid fa-gauge-high text-purple-500 text-base mb-1.5 block"></i>
+                    <a href="{{ route('quick-login', 'owner') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-purple-50 border border-purple-100 hover:bg-purple-100 hover:border-purple-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-gauge-high text-purple-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-purple-700 leading-tight block">Dashboard</span>
-                    </div>
-                    <div class="text-center py-3 px-2 rounded-xl bg-blue-50 border border-blue-100">
-                        <i class="fa-solid fa-basket-shopping text-blue-500 text-base mb-1.5 block"></i>
+                        <span class="text-[9px] text-purple-400 block mt-0.5">Owner</span>
+                    </a>
+                    <a href="{{ route('quick-login', 'sales') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-blue-50 border border-blue-100 hover:bg-blue-100 hover:border-blue-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-basket-shopping text-blue-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-blue-700 leading-tight block">Penjualan</span>
-                    </div>
-                    <div class="text-center py-3 px-2 rounded-xl bg-emerald-50 border border-emerald-100">
-                        <i class="fa-solid fa-boxes-stacked text-emerald-500 text-base mb-1.5 block"></i>
+                        <span class="text-[9px] text-blue-400 block mt-0.5">Sales</span>
+                    </a>
+                    <a href="{{ route('quick-login', 'warehouse') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-boxes-stacked text-emerald-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-emerald-700 leading-tight block">Persediaan</span>
-                    </div>
-                    <div class="text-center py-3 px-2 rounded-xl bg-amber-50 border border-amber-100">
-                        <i class="fa-solid fa-cart-flatbed text-amber-500 text-base mb-1.5 block"></i>
+                        <span class="text-[9px] text-emerald-400 block mt-0.5">Warehouse</span>
+                    </a>
+                    <a href="{{ route('quick-login', 'procurement') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-amber-50 border border-amber-100 hover:bg-amber-100 hover:border-amber-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-cart-flatbed text-amber-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-amber-700 leading-tight block">Pembelian</span>
-                    </div>
-                    <div class="text-center py-3 px-2 rounded-xl bg-rose-50 border border-rose-100">
-                        <i class="fa-solid fa-cash-register text-rose-500 text-base mb-1.5 block"></i>
+                        <span class="text-[9px] text-amber-400 block mt-0.5">Procurement</span>
+                    </a>
+                    <a href="{{ route('quick-login', 'cashier') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-rose-50 border border-rose-100 hover:bg-rose-100 hover:border-rose-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-cash-register text-rose-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-rose-700 leading-tight block">POS</span>
-                    </div>
-                    <div class="text-center py-3 px-2 rounded-xl bg-indigo-50 border border-indigo-100">
-                        <i class="fa-solid fa-receipt text-indigo-500 text-base mb-1.5 block"></i>
+                        <span class="text-[9px] text-rose-400 block mt-0.5">Kasir</span>
+                    </a>
+                    <a href="{{ route('quick-login', 'finance') }}"
+                        class="text-center py-3 px-2 rounded-xl bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 hover:border-indigo-300 hover:shadow-sm transition cursor-pointer group">
+                        <i class="fa-solid fa-receipt text-indigo-500 text-base mb-1.5 block group-hover:scale-110 transition-transform"></i>
                         <span class="text-[11px] font-semibold text-indigo-700 leading-tight block">Akuntansi</span>
-                    </div>
+                        <span class="text-[9px] text-indigo-400 block mt-0.5">Finance</span>
+                    </a>
                 </div>
                 <p class="text-center text-[10px] text-gray-300 mt-4 tracking-wider">&copy; {{ date('Y') }} PT Rona Busana Nusantara</p>
             </div>

@@ -35,7 +35,7 @@ class SalesController extends Controller
         $leads = CrmLead::with('customer')->get();
         $returns = ProductReturn::with('product')->latest()->get();
         $customers = Contact::where('type', 'customer')->get();
-        $products = Product::all();
+        $products = Product::with(['stocks' => fn($q) => $q->whereIn('location_code', ['WH-JKT', 'STORE-BDG'])])->get();
 
         return view('sales.index', compact('orders', 'leads', 'returns', 'customers', 'products', 'tab', 'search'));
     }

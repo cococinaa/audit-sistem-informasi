@@ -361,9 +361,19 @@
                 <div class="grid grid-cols-12 gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
                     <div class="col-span-6">
                         <label class="text-[10px] text-gray-500 font-semibold">Produk (Variant SKU)</label>
-                        <select name="items[0][variant_sku]" required class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs">
+                        <select name="items[0][variant_sku]" id="soProductSelect" required class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs">
                             @foreach($products as $p)
-                                <option value="{{ $p->variant_sku }}">{{ $p->variant_sku }} - {{ $p->name }} (Rp {{ number_format($p->sales_price_idr, 0, ',', '.') }})</option>
+                                @php
+                                    $whStock = $p->stocks->where('location_code', 'WH-JKT')->first()?->on_hand ?? 0;
+                                    $storeStock = $p->stocks->where('location_code', 'STORE-BDG')->first()?->on_hand ?? 0;
+                                    $totalAvail = $whStock + $storeStock;
+                                @endphp
+                                <option value="{{ $p->variant_sku }}"
+                                    data-wh="{{ $whStock }}"
+                                    data-store="{{ $storeStock }}"
+                                    data-total="{{ $totalAvail }}">
+                                    {{ $p->variant_sku }} - {{ $p->name }} | Rp {{ number_format($p->sales_price_idr, 0, ',', '.') }} | Stok: {{ $totalAvail }} pcs{{ $totalAvail <= 5 ? ' ⚠' : '' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -376,6 +386,8 @@
                         <input type="number" name="items[0][discount_percent]" value="0" min="0" max="100" class="w-full p-1.5 bg-white border border-gray-200 rounded text-xs">
                     </div>
                 </div>
+                {{-- Stock info preview --}}
+                <div id="soStockPreview" class="mt-2 hidden text-[10px] px-3 py-2 rounded-lg font-semibold"></div>
             </div>
 
             <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">

@@ -39,6 +39,9 @@
             <a href="{{ route('accounting.index', ['tab' => 'coa']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'coa' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Chart of Accounts (Bagan Akun)
             </a>
+            <a href="{{ route('accounting.index', ['tab' => 'customers']) }}" class="pb-3 border-b-2 whitespace-nowrap {{ $tab === 'customers' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Kontak Pelanggan
+            </a>
         </nav>
     </div>
 
@@ -284,6 +287,70 @@
                 </table>
             </div>
         </div>
+    @elseif($tab === 'customers')
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-gray-900">Kontak Pelanggan</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Kelola data pelanggan, limit kredit, dan syarat pembayaran</p>
+                </div>
+                <button onclick="document.getElementById('modalAddCustomer').classList.remove('hidden')"
+                    class="px-3.5 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i> Tambah Pelanggan
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100">
+                        <tr>
+                            <th class="py-2.5 px-3">Kode</th>
+                            <th class="py-2.5 px-3">Nama Pelanggan</th>
+                            <th class="py-2.5 px-3">Tipe</th>
+                            <th class="py-2.5 px-3">Kota</th>
+                            <th class="py-2.5 px-3">Syarat Bayar</th>
+                            <th class="py-2.5 px-3 text-right">Limit Kredit</th>
+                            <th class="py-2.5 px-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse($customers as $c)
+                        <tr class="hover:bg-purple-50/20 transition">
+                            <td class="py-3 px-3 font-mono font-bold text-purple-900">{{ $c->id }}</td>
+                            <td class="py-3 px-3 font-semibold text-gray-800">{{ $c->name }}</td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $c->customer_type === 'B2B' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700' }}">
+                                    {{ $c->customer_type ?? '—' }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-gray-500">{{ $c->city ?? '—' }}</td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded font-mono text-[10px] font-semibold">{{ $c->payment_terms }}</span>
+                            </td>
+                            <td class="py-3 px-3 text-right font-mono font-semibold {{ $c->credit_limit_idr > 0 ? 'text-emerald-700' : 'text-gray-400' }}">
+                                {{ $c->credit_limit_idr > 0 ? 'Rp ' . number_format($c->credit_limit_idr, 0, ',', '.') : '—' }}
+                            </td>
+                            <td class="py-3 px-3 text-center">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <button onclick="openEditCustomer('{{ $c->id }}', '{{ addslashes($c->name) }}', '{{ $c->customer_type }}', '{{ $c->city }}', '{{ $c->payment_terms }}', {{ $c->credit_limit_idr }})"
+                                        class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-semibold transition">
+                                        <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                                    </button>
+                                    <button onclick="confirmDeleteCustomer('{{ $c->id }}', '{{ addslashes($c->name) }}')"
+                                        class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-[10px] font-semibold transition">
+                                        <i class="fa-solid fa-trash mr-1"></i>Hapus
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" class="py-8 text-center text-gray-400">Belum ada data pelanggan.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     @endif
 </div>
 
@@ -433,6 +500,169 @@
         } else {
             boxCust.classList.add('hidden');
             boxVend.classList.remove('hidden');
+        }
+    }
+</script>
+
+{{-- ===== TAB KONTAK PELANGGAN ===== --}}
+@if(isset($tab) && $tab === 'customers')
+@endif
+
+{{-- Modal Tambah Pelanggan --}}
+<div id="modalAddCustomer" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Tambah Pelanggan Baru</h3>
+            <button onclick="document.getElementById('modalAddCustomer').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="{{ route('accounting.customer-store') }}" class="space-y-3 text-xs">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Kode Pelanggan <span class="text-gray-400 font-normal">(unik)</span></label>
+                    <input type="text" name="id" placeholder="Contoh: C007" required maxlength="10"
+                        class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-purple-400">
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Tipe Pelanggan</label>
+                    <select name="customer_type" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                        <option value="B2B">B2B</option>
+                        <option value="Individual">Individual</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Nama Pelanggan</label>
+                <input type="text" name="name" placeholder="Contoh: PT Maju Jaya" required
+                    class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+            </div>
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Kota</label>
+                <input type="text" name="city" placeholder="Contoh: Jakarta"
+                    class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Syarat Pembayaran</label>
+                    <select name="payment_terms" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                        <option value="Cash">Cash</option>
+                        <option value="Net 7">Net 7</option>
+                        <option value="Net 14" selected>Net 14</option>
+                        <option value="Net 30">Net 30</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Limit Kredit (Rp)</label>
+                    <input type="number" name="credit_limit_idr" value="0" min="0"
+                        class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-purple-400">
+                </div>
+            </div>
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalAddCustomer').classList.add('hidden')"
+                    class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold text-xs">Batal</button>
+                <button type="submit" class="px-5 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl font-semibold shadow text-xs">
+                    Simpan Pelanggan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal Edit Pelanggan --}}
+<div id="modalEditCustomer" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Edit Pelanggan</h3>
+            <button onclick="document.getElementById('modalEditCustomer').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="formEditCustomer" method="POST" action="" class="space-y-3 text-xs">
+            @csrf
+            <div class="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-500">
+                Kode Pelanggan: <span id="editCustomerIdLabel" class="font-mono font-bold text-purple-900"></span>
+            </div>
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Nama Pelanggan</label>
+                <input type="text" name="name" id="editCustomerName" required
+                    class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Tipe</label>
+                    <select name="customer_type" id="editCustomerType" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                        <option value="B2B">B2B</option>
+                        <option value="Individual">Individual</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Kota</label>
+                    <input type="text" name="city" id="editCustomerCity"
+                        class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Syarat Pembayaran</label>
+                    <select name="payment_terms" id="editCustomerTerms" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                        <option value="Cash">Cash</option>
+                        <option value="Net 7">Net 7</option>
+                        <option value="Net 14">Net 14</option>
+                        <option value="Net 30">Net 30</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Limit Kredit (Rp)</label>
+                    <input type="number" name="credit_limit_idr" id="editCustomerCredit" min="0"
+                        class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-purple-400">
+                </div>
+            </div>
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('modalEditCustomer').classList.add('hidden')"
+                    class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold text-xs">Batal</button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow text-xs">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Hidden form untuk delete --}}
+<form id="formDeleteCustomer" method="POST" action="" class="hidden">@csrf</form>
+
+<script>
+    function togglePaymentTarget() {
+        const type = document.getElementById('paymentTypeSelect').value;
+        const boxCust = document.getElementById('boxCustomerInvoice');
+        const boxVend = document.getElementById('boxVendorBill');
+        if (type === 'customer_invoice') {
+            boxCust.classList.remove('hidden');
+            boxVend.classList.add('hidden');
+        } else {
+            boxCust.classList.add('hidden');
+            boxVend.classList.remove('hidden');
+        }
+    }
+
+    function openEditCustomer(id, name, type, city, terms, credit) {
+        document.getElementById('editCustomerIdLabel').textContent = id;
+        document.getElementById('editCustomerName').value = name;
+        document.getElementById('editCustomerType').value = type || 'B2B';
+        document.getElementById('editCustomerCity').value = city || '';
+        document.getElementById('editCustomerTerms').value = terms || 'Net 14';
+        document.getElementById('editCustomerCredit').value = credit || 0;
+        document.getElementById('formEditCustomer').action = '/accounting/customer/' + id + '/update';
+        document.getElementById('modalEditCustomer').classList.remove('hidden');
+    }
+
+    function confirmDeleteCustomer(id, name) {
+        if (confirm('Hapus pelanggan "' + name + '" (' + id + ')?\n\nPelanggan yang masih memiliki invoice aktif tidak dapat dihapus.')) {
+            const form = document.getElementById('formDeleteCustomer');
+            form.action = '/accounting/customer/' + id + '/delete';
+            form.submit();
         }
     }
 </script>

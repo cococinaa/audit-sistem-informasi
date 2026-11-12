@@ -61,6 +61,9 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/{id}', [PurchaseController::class, 'show'])->name('show');
         Route::post('/{id}/confirm', [PurchaseController::class, 'confirm'])->name('confirm');
         Route::post('/{id}/create-bill', [PurchaseController::class, 'createBill'])->name('create-bill');
+        Route::post('/vendor/store', [PurchaseController::class, 'storeVendor'])->name('vendor-store');
+        Route::post('/vendor/{id}/update', [PurchaseController::class, 'updateVendor'])->name('vendor-update');
+        Route::post('/vendor/{id}/delete', [PurchaseController::class, 'deleteVendor'])->name('vendor-delete');
     });
 
     // Point of Sale Module
@@ -75,5 +78,8 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/', [AccountingController::class, 'index'])->name('index');
         Route::post('/payment', [AccountingController::class, 'registerPayment'])->name('payment');
         Route::post('/manual-journal', [AccountingController::class, 'storeManualJournal'])->name('manual-journal');
+        Route::post('/customer/store', [AccountingController::class, 'storeCustomer'])->name('customer-store');
+        Route::post('/customer/{id}/update', [AccountingController::class, 'updateCustomer'])->name('customer-update');
+        Route::post('/customer/{id}/delete', [AccountingController::class, 'deleteCustomer'])->name('customer-delete');
     });
 });

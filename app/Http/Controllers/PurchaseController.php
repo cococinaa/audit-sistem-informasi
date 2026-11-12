@@ -31,7 +31,7 @@ class PurchaseController extends Controller
         $orders = $ordersQuery->get();
         $receipts = StockReceipt::with(['purchaseOrder.vendor', 'lines.product'])->latest()->get();
         $vendors = Contact::where('type', 'vendor')->get();
-        $products = Product::all();
+        $products = Product::with(['stocks' => fn($q) => $q->where('location_code', 'WH-JKT')])->get();
 
         return view('purchase.index', compact('orders', 'receipts', 'vendors', 'products', 'tab', 'search'));
     }
@@ -78,6 +78,81 @@ class PurchaseController extends Controller
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function storeVendor(Request $request)
+    {
+        $data = $request->validate([
+            'id'            => 'required|string|max:10|unique:contacts,id',
+            'name'          => 'required|string|max:100',
+            'city'          => 'nullable|string|max:50',
+            'payment_terms' => 'required|string|max:20',
+        ]);
+
+        try {
+            Contact::create([
+                'id'            => strtoupper($data['id']),
+                'name'          => $data['name'],
+                'type'          => 'vendor',
+                'city'          => $data['city'] ?? null,
+                'payment_terms' => $data['payment_terms'],
+                'credit_limit_idr' => 0,
+            ]);
+
+            AuditService::trail('VENDOR_CREATED', 'Purchase', 'Contact', strtoupper($data['id']), null, null,
+                ['id' => strtoupper($data['id']), 'name' => $data['name'], 'city' => $data['city'], 'payment_terms' => $data['payment_terms']],
+                "Vendor baru {$data['name']} berhasil ditambahkan.", Auth::user()
+            );
+
+            return redirect()->route('purchase.index', ['tab' => 'vendors'])->with('success', "Vendor {$data['name']} berhasil ditambahkan.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+    }
+
+    public function updateVendor(Request $request, string $id)
+    {
+        $vendor = Contact::where('id', $id)->where('type', 'vendor')->firstOrFail();
+
+        $data = $request->validate([
+            'name'          => 'required|string|max:100',
+            'city'          => 'nullable|string|max:50',
+            'payment_terms' => 'required|string|max:20',
+        ]);
+
+        $before = ['name' => $vendor->name, 'city' => $vendor->city, 'payment_terms' => $vendor->payment_terms];
+
+        $vendor->update($data);
+
+        AuditService::trail('VENDOR_UPDATED', 'Purchase', 'Contact', $id, null,
+            $before,
+            ['name' => $data['name'], 'city' => $data['city'], 'payment_terms' => $data['payment_terms']],
+            "Data vendor {$id} diperbarui.", Auth::user()
+        );
+
+        return redirect()->route('purchase.index', ['tab' => 'vendors'])->with('success', "Vendor {$vendor->name} berhasil diperbarui.");
+    }
+
+    public function deleteVendor(string $id)
+    {
+        $vendor = Contact::where('id', $id)->where('type', 'vendor')->firstOrFail();
+
+        // Cek apakah vendor masih dipakai di PO
+        $usedInPo = PurchaseOrder::where('vendor_id', $id)->exists();
+        if ($usedInPo) {
+            return back()->with('error', "Vendor {$vendor->name} tidak dapat dihapus karena masih memiliki Purchase Order terkait.");
+        }
+
+        $name = $vendor->name;
+        AuditService::trail('VENDOR_DELETED', 'Purchase', 'Contact', $id, null,
+            ['id' => $id, 'name' => $name, 'city' => $vendor->city, 'payment_terms' => $vendor->payment_terms],
+            null,
+            "Vendor {$name} dihapus dari sistem.", Auth::user()
+        );
+
+        $vendor->delete();
+
+        return redirect()->route('purchase.index', ['tab' => 'vendors'])->with('success', "Vendor {$name} berhasil dihapus.");
     }
 
     public function createBill(int $id)

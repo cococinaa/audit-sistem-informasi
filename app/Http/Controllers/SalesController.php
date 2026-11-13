@@ -25,6 +25,12 @@ class SalesController extends Controller
         $tab = $request->get('tab', 'orders');
         $search = $request->get('search');
 
+        // Finance hanya boleh lihat tab orders
+        if (Auth::user()->role === 'finance' && $tab !== 'orders') {
+            return redirect()->route('sales.index', ['tab' => 'orders'])
+                ->with('error', 'Akses ditolak: Finance hanya dapat melihat daftar order untuk konfirmasi pembayaran.');
+        }
+
         $ordersQuery = SalesOrder::with(['customer', 'lines.product'])->latest();
         if ($search) {
             $ordersQuery->where('order_number', 'like', "%{$search}%")

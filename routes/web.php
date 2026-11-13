@@ -33,6 +33,10 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::prefix('sales')->name('sales.')->group(function () {
         Route::get('/', [SalesController::class, 'index'])->name('index');
         Route::post('/store', [SalesController::class, 'store'])->name('store');
+        Route::post('/lead/{code}/convert', [SalesController::class, 'convertLead'])->name('convert-lead');
+        Route::post('/return/store', [SalesController::class, 'storeReturn'])->name('return-store');
+        Route::get('/customer/{id}', [SalesController::class, 'customerShow'])->name('customer-show');
+        Route::get('/invoice/{invoiceId}/print', [SalesController::class, 'printInvoice'])->name('invoice.print');
         Route::get('/{id}', [SalesController::class, 'show'])->name('show');
         Route::post('/{id}/confirm', [SalesController::class, 'confirm'])->name('confirm');
         Route::post('/{id}/deliver', [SalesController::class, 'deliver'])->name('deliver');
@@ -40,10 +44,6 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('/{id}/cancel', [SalesController::class, 'cancel'])->name('cancel');
         Route::post('/{id}/confirm-payment', [SalesController::class, 'confirmPayment'])->name('confirm-payment');
         Route::post('/{id}/complete', [SalesController::class, 'complete'])->name('complete');
-        Route::post('/lead/{code}/convert', [SalesController::class, 'convertLead'])->name('convert-lead');
-        Route::post('/return/store', [SalesController::class, 'storeReturn'])->name('return-store'); // Gap fix: Alur 4
-        Route::get('/customer/{id}', [SalesController::class, 'customerShow'])->name('customer-show');
-        Route::get('/invoice/{invoiceId}/print', [SalesController::class, 'printInvoice'])->name('invoice.print');
     });
 
     // Inventory Module

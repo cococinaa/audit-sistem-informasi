@@ -100,7 +100,7 @@
                 <span>Dashboard</span>
             </a>
 
-            {{-- Penjualan: hanya Sales & Finance (bukan Owner) --}}
+            {{-- Penjualan: hanya Sales & Finance --}}
             @if(in_array(auth()->user()?->role, ['sales', 'finance', 'master_admin']))
             <a href="{{ route('sales.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('sales.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-basket-shopping w-5 text-center text-purple-300"></i>
@@ -132,7 +132,7 @@
             </a>
             @endif
 
-            {{-- Akuntansi: hanya Finance (bukan Owner) --}}
+            {{-- Akuntansi: Finance & master_admin --}}
             @if(in_array(auth()->user()?->role, ['finance', 'master_admin']))
             <a href="{{ route('accounting.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('accounting.*') ? 'nav-item-active' : 'text-purple-200 hover:bg-white/5 hover:text-white' }}">
                 <i class="fa-solid fa-receipt w-5 text-center text-purple-300"></i>

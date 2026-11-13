@@ -73,15 +73,8 @@
                     </form>
                 @endif
 
-                {{-- Sales: Buat Invoice (setelah barang terkirim — TIDAK perlu tunggu Finance lagi) --}}
-                @if($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && auth()->user()?->role === 'sales')
-                    <form method="POST" action="{{ route('sales.invoice', $order->id) }}">
-                        @csrf
-                        <button type="submit" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
-                            <i class="fa-solid fa-file-invoice mr-1"></i> Buat Invoice
-                        </button>
-                    </form>
-                @elseif($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && auth()->user()?->isOwner())
+                {{-- Sales/Finance: Buat Invoice (setelah barang terkirim) --}}
+                @if($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && in_array(auth()->user()?->role, ['sales', 'finance', 'master_admin']))
                     <form method="POST" action="{{ route('sales.invoice', $order->id) }}">
                         @csrf
                         <button type="submit" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">

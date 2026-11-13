@@ -136,9 +136,9 @@ class AccountingService
      */
     public static function postCustomerInvoice(CustomerInvoice $invoice, ?User $actor = null): JournalEntry
     {
-        if ($actor && !$actor->hasRole(['owner', 'finance'])) {
+        if ($actor && !$actor->hasRole(['owner', 'finance', 'sales'])) {
             AuditService::trail('UNAUTHORIZED_ACTION', 'Accounting', 'CustomerInvoice', $invoice->invoice_number, null, ['role' => $actor->role], null, "Role {$actor->role} mencoba memposting Customer Invoice tanpa izin.", $actor);
-            throw new Exception("Akses ditolak: Hanya Finance atau Owner yang berhak memposting Customer Invoice.");
+            throw new Exception("Akses ditolak: Hanya Sales, Finance atau Owner yang berhak memposting Customer Invoice.");
         }
 
         $existing = JournalEntry::where('source_document', $invoice->invoice_number)

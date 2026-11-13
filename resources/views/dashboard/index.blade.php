@@ -255,28 +255,62 @@
 
     {{-- Audit Log Table --}}
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
                 <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
                     <i class="fa-solid fa-list-check text-blue-600"></i> Audit Log — Aktivitas Pengguna
                 </h3>
                 <p class="text-xs text-gray-500">Login/logout, akses halaman, percobaan login gagal, perubahan status</p>
             </div>
+            <form method="GET" action="{{ route('dashboard') }}" class="flex gap-2 items-center">
+                @if(request('trail_search'))<input type="hidden" name="trail_search" value="{{ request('trail_search') }}">@endif
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" name="log_search" value="{{ request('log_search') }}"
+                           placeholder="Cari nama, aksi, dokumen..."
+                           class="pl-8 pr-3 py-2 text-xs border border-gray-200 rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-200 w-52 transition">
+                </div>
+                <button type="submit" class="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition">Cari</button>
+                @if(request('log_search'))<a href="{{ route('dashboard') }}" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-semibold hover:bg-gray-200 transition">Reset</a>@endif
+            </form>
         </div>
+        @if(request('log_search'))
+        <div class="mb-3 text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 flex items-center gap-2">
+            <i class="fa-solid fa-filter"></i> Hasil pencarian: <strong>"{{ request('log_search') }}"</strong> — {{ $recentLogs->count() }} data
+        </div>
+        @endif
         @include('dashboard.partials.audit-log-table', ['logs' => $recentLogs])
     </div>
 
     {{-- Audit Trail Table --}}
     <div class="bg-white p-6 rounded-2xl border border-amber-100 shadow-sm border-l-4 border-l-amber-400">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
             <div>
                 <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
                     <i class="fa-solid fa-magnifying-glass-chart text-amber-600"></i> Audit Trail — Jejak Rekam Data Krusial
                 </h3>
                 <p class="text-xs text-gray-500">Perubahan harga, penghapusan transaksi, penyesuaian stok manual — lengkap dengan data <span class="font-bold text-red-600">Before</span> & <span class="font-bold text-emerald-600">After</span></p>
             </div>
-            <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded font-bold uppercase">Auditor Only</span>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded font-bold uppercase">Auditor Only</span>
+                <form method="GET" action="{{ route('dashboard') }}" class="flex gap-2 items-center">
+                    @if(request('log_search'))<input type="hidden" name="log_search" value="{{ request('log_search') }}">@endif
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" name="trail_search" value="{{ request('trail_search') }}"
+                               placeholder="Cari aktor, aksi, modul, produk..."
+                               class="pl-8 pr-3 py-2 text-xs border border-amber-200 rounded-xl bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200 w-56 transition">
+                    </div>
+                    <button type="submit" class="px-3 py-2 bg-amber-500 text-white rounded-xl text-xs font-semibold hover:bg-amber-600 transition">Cari</button>
+                    @if(request('trail_search'))<a href="{{ route('dashboard') }}" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-semibold hover:bg-gray-200 transition">Reset</a>@endif
+                </form>
+            </div>
         </div>
+        @if(request('trail_search'))
+        <div class="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center gap-2">
+            <i class="fa-solid fa-filter"></i> Hasil pencarian: <strong>"{{ request('trail_search') }}"</strong> — {{ $recentTrails->count() }} data
+        </div>
+        @endif
         @if($recentTrails->isEmpty())
             <div class="py-10 text-center text-gray-400 text-sm">
                 <i class="fa-solid fa-shield-check text-3xl text-gray-200 mb-2 block"></i>
@@ -290,7 +324,7 @@
                             <th class="py-2.5 px-3">Waktu</th>
                             <th class="py-2.5 px-3">Aktor</th>
                             <th class="py-2.5 px-3">Aksi</th>
-                            <th class="py-2.5 px-3">Modul / Record</th>
+                            <th class="py-2.5 px-3">Modul / Produk</th>
                             <th class="py-2.5 px-3">Field</th>
                             <th class="py-2.5 px-3">Before</th>
                             <th class="py-2.5 px-3">After</th>
@@ -308,8 +342,11 @@
                                 <span class="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-red-50 text-red-700">{{ $trail->action }}</span>
                             </td>
                             <td class="py-2.5 px-3 font-mono text-gray-600">
-                                {{ $trail->module }}<br>
-                                <span class="text-[10px] text-gray-400">{{ $trail->record_type }} #{{ $trail->record_id }}</span>
+                                <div class="font-semibold text-gray-700">{{ $trail->module }}</div>
+                                <div class="text-[10px] text-gray-400">{{ $trail->record_type }} #{{ $trail->record_id }}</div>
+                                @if($trail->details)
+                                <div class="text-[10px] text-gray-500 mt-1 leading-relaxed max-w-[180px]">{{ $trail->details }}</div>
+                                @endif
                             </td>
                             <td class="py-2.5 px-3 font-mono text-purple-700">{{ $trail->field_changed ?? '—' }}</td>
                             <td class="py-2.5 px-3 max-w-[150px]">
@@ -366,6 +403,15 @@
                                                 'refund_amount' => 'Refund',
                                                 'cost_reversal' => 'Reversal HPP',
                                                 'origin' => 'Asal Dokumen',
+                                                'product_name' => 'Nama Produk',
+                                                'product' => 'Produk',
+                                                'name' => 'Nama',
+                                                'qty' => 'Jumlah',
+                                                'quantity' => 'Jumlah',
+                                                'invoice_number' => 'No. Invoice',
+                                                'order_number' => 'No. Order',
+                                                'price' => 'Harga',
+                                                'unit_price' => 'Harga Satuan',
                                             ];
                                         @endphp
                                         @foreach($trail->before_value as $key => $val)
@@ -425,109 +471,321 @@
     ════════════════════════════════════════════════════════════════════ --}}
     @if(!$user?->isOwner() && !$user?->isMasterAdmin() && !$user?->isAuditor())
 
+    {{-- ── SALES DASHBOARD ─────────────────────────────────────────── --}}
+    @if($user?->role === 'sales')
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        @if($user?->isSales() || $user?->isCashier())
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Penjualan Hari Ini</span>
                 <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-chart-line"></i></div>
             </div>
             <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($salesToday, 0, ',', '.') }}</div>
-            <div class="mt-2 text-xs text-emerald-600 font-semibold flex items-center gap-1"><i class="fa-solid fa-arrow-up text-[10px]"></i> + 12% dari kemarin</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold flex items-center gap-1"><i class="fa-solid fa-arrow-up text-[10px]"></i> Revenue hari ini</div>
         </div>
-        @endif
-
-        @if($user?->isSales())
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Pesanan Baru</span>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Aktif</span>
                 <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-bag-shopping"></i></div>
             </div>
             <div class="mt-3 text-xl font-bold text-gray-900">{{ $newOrdersCount }}</div>
-            <div class="mt-2 text-xs text-emerald-600 font-semibold flex items-center gap-1"><i class="fa-solid fa-arrow-up text-[10px]"></i> + 33% dari kemarin</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold">Draft + Confirmed</div>
         </div>
-        @endif
-
-        @if(in_array($user?->role, ['warehouse', 'procurement']))
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Menipis</span>
-                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Piutang (AR)</span>
+                <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-invoice-dollar"></i></div>
             </div>
-            <div class="mt-3 text-xl font-bold text-gray-900">{{ $lowStockCount }}</div>
-            <div class="mt-2 text-xs text-amber-600 font-semibold flex items-center gap-1"><i class="fa-solid fa-clock-rotate-left text-[10px]"></i> Perlu restock</div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($arBalance, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-purple-600 font-semibold">Invoice belum lunas</div>
         </div>
-        @endif
-
-        @if($user?->role === 'finance')
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tagihan Tertunda</span>
-                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Invoice Pending</span>
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm"><i class="fa-solid fa-receipt"></i></div>
             </div>
-            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($pendingInvoicesSum, 0, ',', '.') }}</div>
-            <div class="mt-2 text-xs text-rose-600 font-semibold flex items-center gap-1"><i class="fa-solid fa-receipt text-[10px]"></i> {{ $pendingInvoicesCount }} invoice</div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $pendingInvoicesCount }}</div>
+            <div class="mt-2 text-xs text-rose-600 font-semibold">Rp {{ number_format($pendingInvoicesSum, 0, ',', '.') }}</div>
         </div>
-        @endif
     </div>
-
-    @if(in_array($user?->role, ['warehouse', 'finance', 'procurement']))
-    <div class="bg-gradient-to-r from-purple-900 via-[#3B234A] to-purple-900 text-white p-5 rounded-2xl shadow-sm">
-        <div class="mb-3 pb-2 border-b border-white/10">
-            <span class="text-[11px] font-bold tracking-wider text-purple-300 uppercase">Kontrol Baseline Operasi & Keuangan</span>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div><h3 class="text-base font-bold text-gray-900">Tren Penjualan 7 Hari</h3><p class="text-xs text-gray-500">Pendapatan harian</p></div>
+            </div>
+            <div class="h-56 relative"><canvas id="salesChart"></canvas></div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 text-xs">
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">On Hand</div><div class="text-lg font-bold mt-1">{{ $totalOnHand }} <span class="text-[10px] font-normal text-purple-300">unit</span></div></div>
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Reserved</div><div class="text-lg font-bold mt-1 text-amber-300">{{ $totalReserved }} <span class="text-[10px] font-normal text-purple-300">unit</span></div></div>
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Available</div><div class="text-lg font-bold mt-1 text-emerald-300">{{ $totalAvailable }} <span class="text-[10px] font-normal text-purple-300">unit</span></div></div>
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Valuasi Stok</div><div class="text-sm font-bold mt-1">Rp {{ number_format($inventoryValuation, 0, ',', '.') }}</div></div>
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Piutang (AR)</div><div class="text-sm font-bold mt-1 text-blue-300">Rp {{ number_format($arBalance, 0, ',', '.') }}</div></div>
-            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Utang (AP)</div><div class="text-sm font-bold mt-1 text-rose-300">Rp {{ number_format($apBalance, 0, ',', '.') }}</div></div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <h3 class="text-base font-bold text-gray-900 mb-4">Produk Terlaris</h3>
+            <div class="space-y-3">
+                @foreach(array_slice($topProducts, 0, 4) as $item)
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-shirt"></i></div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-gray-800 truncate">{{ $item['name'] }}</div>
+                            <div class="text-[10px] text-gray-400">Rp {{ number_format($item['price'], 0, ',', '.') }}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-lg flex-shrink-0">{{ $item['sales'] }}</span>
+                </div>
+                @endforeach
+            </div>
+            <a href="{{ route('sales.index') }}" class="mt-5 w-full py-2.5 bg-[#4B2879] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition hover:bg-[#3D1E64]">
+                <i class="fa-solid fa-basket-shopping"></i> Kelola Penjualan
+            </a>
         </div>
     </div>
     @endif
 
-    @if(in_array($user?->role, ['sales', 'finance', 'warehouse', 'procurement']))
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        @if(in_array($user?->role, ['sales', 'finance']))
-        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-                <div><h3 class="text-base font-bold text-gray-900">Penjualan 7 Hari Terakhir</h3><p class="text-xs text-gray-500">Tren pendapatan harian butik & B2B</p></div>
-                <span class="text-xs bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-semibold border border-purple-200">Oktober 2026</span>
+    {{-- ── WAREHOUSE DASHBOARD ──────────────────────────────────────── --}}
+    @if($user?->role === 'warehouse')
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total On Hand</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
             </div>
-            <div class="h-64 relative"><canvas id="salesChart"></canvas></div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalOnHand }} unit</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold">WH-JKT + STORE-BDG</div>
         </div>
-        @endif
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Reserved</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-clock"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalReserved }} unit</div>
+            <div class="mt-2 text-xs text-amber-600 font-semibold">Dipesan, belum kirim</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tersedia</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-check-circle"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalAvailable }} unit</div>
+            <div class="mt-2 text-xs text-blue-600 font-semibold">Siap kirim</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Menipis</span>
+                <div class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-red-600">{{ $lowStockCount }}</div>
+            <div class="mt-2 text-xs text-red-500 font-semibold">≤ 3 unit di STORE-BDG</div>
+        </div>
+    </div>
+    <div class="bg-gradient-to-r from-purple-900 via-[#3B234A] to-purple-900 text-white p-5 rounded-2xl shadow-sm">
+        <div class="mb-3 pb-2 border-b border-white/10">
+            <span class="text-[11px] font-bold tracking-wider text-purple-300 uppercase">Valuasi & Lokasi Stok</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Valuasi Total</div><div class="text-base font-bold mt-1">Rp {{ number_format($inventoryValuation, 0, ',', '.') }}</div></div>
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">On Hand (WH-JKT)</div><div class="text-base font-bold mt-1 text-emerald-300">{{ $totalOnHand }} unit</div></div>
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Available</div><div class="text-base font-bold mt-1 text-blue-300">{{ $totalAvailable }} unit</div></div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="{{ route('inventory.index', ['tab' => 'stocks']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-boxes-stacked"></i></div>
+            <div><div class="font-bold text-gray-800">Cek Stok Lokasi</div><div class="text-xs text-gray-500 mt-0.5">Lihat stok per SKU & lokasi</div></div>
+        </a>
+        <a href="{{ route('inventory.index', ['tab' => 'transfers']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl"><i class="fa-solid fa-arrows-left-right"></i></div>
+            <div><div class="font-bold text-gray-800">Transfer Internal</div><div class="text-xs text-gray-500 mt-0.5">Pindah stok antar lokasi</div></div>
+        </a>
+        <a href="{{ route('inventory.index', ['tab' => 'deliveries']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-truck"></i></div>
+            <div><div class="font-bold text-gray-800">Pengiriman</div><div class="text-xs text-gray-500 mt-0.5">Proses delivery order</div></div>
+        </a>
+        <a href="{{ route('inventory.index', ['tab' => 'receipts']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl"><i class="fa-solid fa-dolly"></i></div>
+            <div><div class="font-bold text-gray-800">Penerimaan & QC</div><div class="text-xs text-gray-500 mt-0.5">Terima & cek kualitas barang</div></div>
+        </a>
+    </div>
+    @endif
 
-        @if(in_array($user?->role, ['sales', 'warehouse', 'procurement']))
-        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-base font-bold text-gray-900">Produk Terlaris</h3>
-                    <a href="{{ route('inventory.index') }}" class="text-xs text-purple-700 hover:underline font-semibold">Semua</a>
-                </div>
-                <div class="divide-y divide-gray-50 space-y-3">
-                    @foreach($topProducts as $item)
-                    <div class="pt-3 first:pt-0 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-xs flex-shrink-0 border border-purple-100"><i class="fa-solid fa-shirt"></i></div>
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold text-gray-800 truncate">{{ $item['name'] }}</div>
-                                <div class="text-[10px] text-gray-400 font-mono">{{ $item['sku'] }} · Rp {{ number_format($item['price'], 0, ',', '.') }}</div>
-                            </div>
-                        </div>
-                        <span class="text-xs font-bold text-purple-800 bg-purple-50 px-2 py-1 rounded-lg flex-shrink-0">{{ $item['sales'] }}</span>
-                    </div>
-                    @endforeach
-                </div>
+    {{-- ── PROCUREMENT DASHBOARD ────────────────────────────────────── --}}
+    @if($user?->role === 'procurement')
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Menipis</span>
+                <div class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
             </div>
-            <div class="mt-6 pt-4 border-t border-gray-100">
-                <a href="{{ route('pos.index') }}" class="w-full py-2.5 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition">
-                    <i class="fa-solid fa-cash-register"></i> Buka Point of Sale
-                </a>
-            </div>
+            <div class="mt-3 text-xl font-bold text-red-600">{{ $lowStockCount }}</div>
+            <div class="mt-2 text-xs text-red-500 font-semibold">Perlu restock segera</div>
         </div>
-        @endif
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">On Hand</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalOnHand }} unit</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold">Total semua lokasi</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Utang Vendor (AP)</span>
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-invoice"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($apBalance, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-rose-600 font-semibold">Vendor bill aktif</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Valuasi Stok</span>
+                <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i class="fa-solid fa-coins"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($inventoryValuation, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-purple-600 font-semibold">Nilai inventory total</div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="{{ route('purchase.index') }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl"><i class="fa-solid fa-cart-flatbed"></i></div>
+            <div><div class="font-bold text-gray-800">Purchase Order</div><div class="text-xs text-gray-500 mt-0.5">Buat & kelola RFQ/PO</div></div>
+        </a>
+        <a href="{{ route('inventory.index', ['tab' => 'stocks']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div><div class="font-bold text-gray-800">Cek Stok Kritis</div><div class="text-xs text-gray-500 mt-0.5">Lihat produk yang hampir habis</div></div>
+        </a>
+    </div>
+    @endif
+
+    {{-- ── FINANCE DASHBOARD ────────────────────────────────────────── --}}
+    @if($user?->role === 'finance')
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Kas & Bank</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-landmark"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($bankBalance, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold">Akun 1010</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Piutang (AR)</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($arBalance, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-blue-600 font-semibold">{{ $pendingInvoicesCount }} invoice pending</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Utang (AP)</span>
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm"><i class="fa-solid fa-receipt"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($apBalance, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-rose-600 font-semibold">Vendor bill aktif</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Invoice Pending</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-clock"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($pendingInvoicesSum, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-amber-600 font-semibold">Belum dilunasi</div>
+        </div>
+    </div>
+    <div class="bg-gradient-to-r from-purple-900 via-[#3B234A] to-purple-900 text-white p-5 rounded-2xl shadow-sm">
+        <div class="mb-3 pb-2 border-b border-white/10">
+            <span class="text-[11px] font-bold tracking-wider text-purple-300 uppercase">Ringkasan Laporan Keuangan</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Kas & Bank</div><div class="text-sm font-bold mt-1 text-emerald-300">Rp {{ number_format($bankBalance, 0, ',', '.') }}</div></div>
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Piutang (AR)</div><div class="text-sm font-bold mt-1 text-blue-300">Rp {{ number_format($arBalance, 0, ',', '.') }}</div></div>
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Utang (AP)</div><div class="text-sm font-bold mt-1 text-rose-300">Rp {{ number_format($apBalance, 0, ',', '.') }}</div></div>
+            <div class="bg-white/5 p-3 rounded-xl border border-white/10"><div class="text-purple-300 text-[11px]">Valuasi Stok</div><div class="text-sm font-bold mt-1">Rp {{ number_format($inventoryValuation, 0, ',', '.') }}</div></div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div><h3 class="text-base font-bold text-gray-900">Tren Penjualan 7 Hari</h3><p class="text-xs text-gray-500">Pendapatan harian</p></div>
+            </div>
+            <div class="h-52 relative"><canvas id="salesChart"></canvas></div>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+            <a href="{{ route('accounting.index', ['tab' => 'invoices']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                <div><div class="font-bold text-gray-800">Customer Invoices</div><div class="text-xs text-gray-500 mt-0.5">Kelola faktur penjualan</div></div>
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'bills']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl"><i class="fa-solid fa-receipt"></i></div>
+                <div><div class="font-bold text-gray-800">Vendor Bills</div><div class="text-xs text-gray-500 mt-0.5">Kelola tagihan vendor</div></div>
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'payments']) }}" class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-money-check-dollar"></i></div>
+                <div><div class="font-bold text-gray-800">Register Payment</div><div class="text-xs text-gray-500 mt-0.5">Catat pembayaran masuk/keluar</div></div>
+            </a>
+        </div>
+    </div>
+    @endif
+
+    {{-- ── CASHIER / POS DASHBOARD ──────────────────────────────────── --}}
+    @if($user?->role === 'cashier')
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Penjualan Hari Ini</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-cash-register"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">Rp {{ number_format($salesToday, 0, ',', '.') }}</div>
+            <div class="mt-2 text-xs text-emerald-600 font-semibold">Total kasir hari ini</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Aktif</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-bag-shopping"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $newOrdersCount }}</div>
+            <div class="mt-2 text-xs text-blue-600 font-semibold">Transaksi berjalan</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Toko</span>
+                <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalAvailable }} unit</div>
+            <div class="mt-2 text-xs text-purple-600 font-semibold">Tersedia di STORE-BDG</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Menipis</span>
+                <div class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+            <div class="mt-3 text-xl font-bold text-red-600">{{ $lowStockCount }}</div>
+            <div class="mt-2 text-xs text-red-500 font-semibold">Perlu restock</div>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="{{ route('pos.index') }}" class="bg-gradient-to-r from-[#4B2879] to-[#7c3aed] p-6 rounded-2xl shadow-lg hover:shadow-xl transition flex items-center gap-5">
+            <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-white text-2xl"><i class="fa-solid fa-cash-register"></i></div>
+            <div>
+                <div class="font-black text-white text-lg">Buka POS</div>
+                <div class="text-purple-200 text-xs mt-0.5">Mulai sesi kasir sekarang</div>
+            </div>
+        </a>
+        <a href="{{ route('pos.index', ['tab' => 'sessions']) }}" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-5">
+            <div class="w-14 h-14 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <div>
+                <div class="font-bold text-gray-800 text-base">Riwayat Sesi</div>
+                <div class="text-xs text-gray-500 mt-0.5">Lihat & tutup sesi kasir</div>
+            </div>
+        </a>
+    </div>
+    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-bold text-gray-900 mb-4">Produk Terlaris</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            @foreach($topProducts as $item)
+            <div class="bg-purple-50 border border-purple-100 rounded-xl p-3 text-center">
+                <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-2 shadow-sm"><i class="fa-solid fa-shirt text-purple-500"></i></div>
+                <div class="text-xs font-bold text-gray-800 truncate">{{ $item['name'] }}</div>
+                <div class="text-[10px] text-purple-600 font-semibold mt-1">{{ $item['sales'] }}</div>
+                <div class="text-[10px] text-gray-400">Rp {{ number_format($item['price'], 0, ',', '.') }}</div>
+            </div>
+            @endforeach
+        </div>
     </div>
     @endif
 

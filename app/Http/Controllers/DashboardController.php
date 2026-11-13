@@ -99,11 +99,36 @@ class DashboardController extends Controller
         $chartValues = [12.8, 14.5, 9.8, 11.2, 16.5, 14.1, 12.45];
 
         // ── Audit Log (Master Admin & Auditor) ─────────────────────────
-        $recentLogs = AuditLog::latest()->take(20)->get();
+        $logSearch = request('log_search');
+        $recentLogs = AuditLog::latest()
+            ->when($logSearch, function($q) use ($logSearch) {
+                $q->where(function($q2) use ($logSearch) {
+                    $q2->where('actor_name', 'like', "%{$logSearch}%")
+                       ->orWhere('action', 'like', "%{$logSearch}%")
+                       ->orWhere('document_number', 'like', "%{$logSearch}%")
+                       ->orWhere('document_type', 'like', "%{$logSearch}%")
+                       ->orWhere('details', 'like', "%{$logSearch}%")
+                       ->orWhere('actor_role', 'like', "%{$logSearch}%");
+                });
+            })
+            ->take(50)->get();
 
         // ── Audit Trail (Auditor only) ─────────────────────────────────
+        $trailSearch = request('trail_search');
         $recentTrails = $user->canViewAuditTrail()
-            ? AuditTrail::latest()->take(20)->get()
+            ? AuditTrail::latest()
+                ->when($trailSearch, function($q) use ($trailSearch) {
+                    $q->where(function($q2) use ($trailSearch) {
+                        $q2->where('actor_name', 'like', "%{$trailSearch}%")
+                           ->orWhere('action', 'like', "%{$trailSearch}%")
+                           ->orWhere('module', 'like', "%{$trailSearch}%")
+                           ->orWhere('record_type', 'like', "%{$trailSearch}%")
+                           ->orWhere('record_id', 'like', "%{$trailSearch}%")
+                           ->orWhere('details', 'like', "%{$trailSearch}%")
+                           ->orWhere('field_changed', 'like', "%{$trailSearch}%");
+                    });
+                })
+                ->take(50)->get()
             : collect();
 
         return view('dashboard.index', compact(

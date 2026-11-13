@@ -412,6 +412,13 @@
                                                 'order_number' => 'No. Order',
                                                 'price' => 'Harga',
                                                 'unit_price' => 'Harga Satuan',
+                                                'qty_keluar' => 'Qty Keluar',
+                                                'qty_masuk' => 'Qty Masuk',
+                                                'sisa_stok' => 'Sisa Stok',
+                                                'jumlah_item' => 'Jumlah Item',
+                                                'produk_terjual' => 'Produk Terjual',
+                                                'payment_method' => 'Metode Bayar',
+                                                'total' => 'Total',
                                             ];
                                         @endphp
                                         @foreach($trail->before_value as $key => $val)
@@ -735,57 +742,132 @@
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Order Aktif</span>
-                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-bag-shopping"></i></div>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Transaksi Hari Ini</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-receipt"></i></div>
             </div>
-            <div class="mt-3 text-xl font-bold text-gray-900">{{ $newOrdersCount }}</div>
-            <div class="mt-2 text-xs text-blue-600 font-semibold">Transaksi berjalan</div>
+            <div class="mt-3 text-xl font-bold text-gray-900">{{ $posOrdersToday }}</div>
+            <div class="mt-2 text-xs text-blue-600 font-semibold flex gap-3">
+                <span><i class="fa-solid fa-money-bill-wave text-emerald-500"></i> Rp {{ number_format($posCashToday, 0, ',', '.') }}</span>
+            </div>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Toko</span>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Tersedia</span>
                 <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
             </div>
             <div class="mt-3 text-xl font-bold text-gray-900">{{ $totalAvailable }} unit</div>
-            <div class="mt-2 text-xs text-purple-600 font-semibold">Tersedia di STORE-BDG</div>
+            <div class="mt-2 text-xs text-purple-600 font-semibold">STORE-BDG</div>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Stok Menipis</span>
-                <div class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status Sesi</span>
+                <div class="w-8 h-8 rounded-lg {{ $posSessionActive ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-50 text-gray-400' }} flex items-center justify-center text-sm"><i class="fa-solid fa-circle {{ $posSessionActive ? 'text-emerald-500' : 'text-gray-300' }}"></i></div>
             </div>
-            <div class="mt-3 text-xl font-bold text-red-600">{{ $lowStockCount }}</div>
-            <div class="mt-2 text-xs text-red-500 font-semibold">Perlu restock</div>
+            <div class="mt-3 text-base font-bold {{ $posSessionActive ? 'text-emerald-700' : 'text-gray-500' }}">
+                {{ $posSessionActive ? 'Sesi Aktif' : 'Tidak Ada Sesi' }}
+            </div>
+            <div class="mt-2 text-xs text-gray-500">{{ $posSessionActive ? $posSessionActive->session_id : 'Buka sesi baru' }}</div>
         </div>
     </div>
+
+    {{-- POS Quick Actions --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <a href="{{ route('pos.index') }}" class="bg-gradient-to-r from-[#4B2879] to-[#7c3aed] p-6 rounded-2xl shadow-lg hover:shadow-xl transition flex items-center gap-5">
             <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-white text-2xl"><i class="fa-solid fa-cash-register"></i></div>
             <div>
                 <div class="font-black text-white text-lg">Buka POS</div>
-                <div class="text-purple-200 text-xs mt-0.5">Mulai sesi kasir sekarang</div>
+                <div class="text-purple-200 text-xs mt-0.5">Mulai transaksi kasir</div>
             </div>
         </a>
-        <a href="{{ route('pos.index', ['tab' => 'sessions']) }}" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow hover:border-purple-200 transition flex items-center gap-5">
-            <div class="w-14 h-14 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-clock-rotate-left"></i></div>
-            <div>
-                <div class="font-bold text-gray-800 text-base">Riwayat Sesi</div>
-                <div class="text-xs text-gray-500 mt-0.5">Lihat & tutup sesi kasir</div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-5">
+            <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-credit-card"></i></div>
+            <div class="flex-1">
+                <div class="font-bold text-gray-800 text-base">Metode Pembayaran Hari Ini</div>
+                <div class="mt-2 space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Cash</span>
+                        <span class="font-bold text-emerald-700">Rp {{ number_format($posCashToday, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Bank/Transfer</span>
+                        <span class="font-bold text-blue-700">Rp {{ number_format($posBankToday, 0, ',', '.') }}</span>
+                    </div>
+                </div>
             </div>
-        </a>
-    </div>
-    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <h3 class="text-base font-bold text-gray-900 mb-4">Produk Terlaris</h3>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            @foreach($topProducts as $item)
-            <div class="bg-purple-50 border border-purple-100 rounded-xl p-3 text-center">
-                <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-2 shadow-sm"><i class="fa-solid fa-shirt text-purple-500"></i></div>
-                <div class="text-xs font-bold text-gray-800 truncate">{{ $item['name'] }}</div>
-                <div class="text-[10px] text-purple-600 font-semibold mt-1">{{ $item['sales'] }}</div>
-                <div class="text-[10px] text-gray-400">Rp {{ number_format($item['price'], 0, ',', '.') }}</div>
-            </div>
-            @endforeach
         </div>
+    </div>
+
+    {{-- Riwayat Transaksi POS --}}
+    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-purple-600"></i> Riwayat Transaksi POS
+                </h3>
+                <p class="text-xs text-gray-500 mt-0.5">20 transaksi terakhir dari semua sesi</p>
+            </div>
+            <a href="{{ route('pos.index') }}" class="text-xs text-purple-700 font-semibold hover:underline">Buka POS →</a>
+        </div>
+        @if($posOrdersAll->isEmpty())
+        <div class="py-10 text-center text-gray-400">
+            <i class="fa-solid fa-receipt text-3xl text-gray-200 mb-2 block"></i>
+            Belum ada transaksi POS.
+        </div>
+        @else
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-semibold border-y border-gray-100">
+                    <tr>
+                        <th class="py-2.5 px-4">No. Struk</th>
+                        <th class="py-2.5 px-4">Waktu</th>
+                        <th class="py-2.5 px-4">Item</th>
+                        <th class="py-2.5 px-4">Produk</th>
+                        <th class="py-2.5 px-4">Pembayaran</th>
+                        <th class="py-2.5 px-4 text-right">Total</th>
+                        <th class="py-2.5 px-4 text-right">Kembalian</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @foreach($posOrdersAll as $posOrder)
+                    <tr class="hover:bg-purple-50/30 transition">
+                        <td class="py-3 px-4 font-mono font-bold text-purple-800 text-[11px]">{{ $posOrder->order_number }}</td>
+                        <td class="py-3 px-4 text-gray-500 text-[11px] whitespace-nowrap">
+                            {{ $posOrder->created_at->format('d/m/Y') }}<br>
+                            <span class="text-gray-400">{{ $posOrder->created_at->format('H:i:s') }}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center font-bold text-gray-700">{{ $posOrder->lines->count() }}</td>
+                        <td class="py-3 px-4 text-gray-600 text-[11px]">
+                            @foreach($posOrder->lines->take(2) as $line)
+                                <div class="truncate max-w-[160px]">
+                                    {{ $line->product?->name ?? $line->variant_sku }}
+                                    <span class="text-gray-400">×{{ $line->qty }}</span>
+                                </div>
+                            @endforeach
+                            @if($posOrder->lines->count() > 2)
+                                <span class="text-purple-500 text-[10px]">+{{ $posOrder->lines->count() - 2 }} lainnya</span>
+                            @endif
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
+                                {{ $posOrder->payment_method === 'Cash' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }}">
+                                {{ $posOrder->payment_method }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold text-gray-900">Rp {{ number_format($posOrder->total_amount, 0, ',', '.') }}</td>
+                        <td class="py-3 px-4 text-right text-emerald-600 font-semibold">Rp {{ number_format($posOrder->change_amount, 0, ',', '.') }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+                <tfoot class="bg-purple-50 border-t-2 border-purple-200">
+                    <tr>
+                        <td colspan="5" class="py-2.5 px-4 text-xs font-bold text-purple-800">Total Hari Ini ({{ $posOrdersToday }} transaksi)</td>
+                        <td class="py-2.5 px-4 text-right text-sm font-black text-purple-900">Rp {{ number_format($salesToday, 0, ',', '.') }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        @endif
     </div>
     @endif
 

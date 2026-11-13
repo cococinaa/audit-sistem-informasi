@@ -50,6 +50,10 @@ class SalesController extends Controller
 
     public function store(Request $request)
     {
+        if (Auth::user()->role === 'finance') {
+            return back()->with('error', 'Akses ditolak: Finance tidak dapat membuat Sales Order.');
+        }
+
         $data = $request->validate([
             'customer_id' => 'required|exists:contacts,id',
             'order_date' => 'required|date',
@@ -72,6 +76,10 @@ class SalesController extends Controller
 
     public function confirm(int $id)
     {
+        if (Auth::user()->role === 'finance') {
+            return back()->with('error', 'Akses ditolak: Finance tidak dapat mengkonfirmasi Sales Order.');
+        }
+
         try {
             $order = SalesService::confirmSalesOrder($id, Auth::user());
             return redirect()->route('sales.show', $order->id)->with('success', "Pesanan {$order->order_number} berhasil disahkan! Dokumen terkunci dan stok di-reservasi.");
@@ -168,6 +176,10 @@ class SalesController extends Controller
 
     public function invoice(int $id)
     {
+        if (Auth::user()->role === 'finance') {
+            return back()->with('error', 'Akses ditolak: Finance tidak dapat membuat invoice. Hanya Sales yang dapat membuat invoice.');
+        }
+
         $order = SalesOrder::with('lines')->findOrFail($id);
 
         // Validasi ketat di level controller dengan query database MySQL
@@ -182,10 +194,16 @@ class SalesController extends Controller
 
         try {
             $inv = SalesService::createCustomerInvoiceFromOrder($order, Auth::user());
-            return redirect()->route('sales.show', $order->id)->with('success', "Faktur {$inv->invoice_number} berhasil dibuat dan diposting atas dasar barang terkirim (SR-02).");
+            return redirect()->route('sales.invoice.print', $inv->id)->with('success', "Faktur {$inv->invoice_number} berhasil dibuat.");
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function printInvoice(int $invoiceId)
+    {
+        $invoice = CustomerInvoice::with(['lines', 'salesOrder.customer', 'salesOrder.lines.product'])->findOrFail($invoiceId);
+        return view('sales.invoice-print', compact('invoice'));
     }
 
     public function convertLead(Request $request, string $leadCode)

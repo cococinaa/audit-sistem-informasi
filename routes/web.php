@@ -43,6 +43,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('/lead/{code}/convert', [SalesController::class, 'convertLead'])->name('convert-lead');
         Route::post('/return/store', [SalesController::class, 'storeReturn'])->name('return-store'); // Gap fix: Alur 4
         Route::get('/customer/{id}', [SalesController::class, 'customerShow'])->name('customer-show');
+        Route::get('/invoice/{invoiceId}/print', [SalesController::class, 'printInvoice'])->name('invoice.print');
     });
 
     // Inventory Module

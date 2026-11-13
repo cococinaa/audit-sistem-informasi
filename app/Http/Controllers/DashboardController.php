@@ -22,8 +22,14 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         // ── Operational Metrics (non-owner roles) ──────────────────────
-        $salesToday = PosOrder::whereDate('created_at', today())->sum('total_amount');
-        if ($salesToday <= 0) $salesToday = 12450000;
+        $salesToday        = PosOrder::whereDate('created_at', today())->sum('total_amount');
+        $posOrdersToday    = PosOrder::whereDate('created_at', today())->count();
+        $posOrdersAll      = PosOrder::with(['lines.product', 'session'])->latest()->take(20)->get();
+        $posSessionActive  = \App\Models\PosSession::where('status', 'Opened')->latest()->first();
+        $posCashToday      = PosOrder::whereDate('created_at', today())->where('payment_method', 'Cash')->sum('total_amount');
+        $posBankToday      = PosOrder::whereDate('created_at', today())->where('payment_method', 'Bank')->sum('total_amount');
+
+        if ($salesToday <= 0) $salesToday = 0;
 
         $newOrdersCount = SalesOrder::whereIn('status', ['Draft', 'Confirmed'])->count();
         if ($newOrdersCount <= 1) $newOrdersCount = 8;
@@ -136,6 +142,8 @@ class DashboardController extends Controller
             // operational
             'salesToday', 'newOrdersCount', 'lowStockCount',
             'pendingInvoicesSum', 'pendingInvoicesCount',
+            // pos
+            'posOrdersToday', 'posOrdersAll', 'posSessionActive', 'posCashToday', 'posBankToday',
             // inventory
             'totalOnHand', 'totalReserved', 'totalAvailable', 'inventoryValuation',
             // accounting

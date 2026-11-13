@@ -30,6 +30,14 @@
             <!-- Action buttons -->
             <div class="flex items-center gap-2 flex-wrap">
 
+                {{-- Finance: banner info --}}
+                @if(auth()->user()?->role === 'finance')
+                <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-xs font-semibold text-blue-800">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i>
+                    Mode Finance — hanya konfirmasi pembayaran
+                </div>
+                @endif
+
                 {{-- Sales: Konfirmasi SO (Draft → Confirmed) --}}
                 @if($order->status === 'Draft' && auth()->user()?->role === 'sales')
                     <form method="POST" action="{{ route('sales.confirm', $order->id) }}">
@@ -74,7 +82,7 @@
                 @endif
 
                 {{-- Sales/Finance: Buat Invoice (setelah barang terkirim) --}}
-                @if($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && in_array(auth()->user()?->role, ['sales', 'finance', 'master_admin']))
+                @if($order->lines->sum('delivered_qty') > 0 && $order->invoices->where('status', '!=', 'Cancelled')->count() === 0 && in_array(auth()->user()?->role, ['sales', 'master_admin']))
                     <form method="POST" action="{{ route('sales.invoice', $order->id) }}">
                         @csrf
                         <button type="submit" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
@@ -159,6 +167,14 @@
                     <div class="font-mono font-bold text-gray-800">
                         {{ $order->invoices->pluck('invoice_number')->join(', ') }}
                     </div>
+                    {{-- Tombol Print Invoice --}}
+                    @foreach($order->invoices->where('status', '!=', 'Cancelled') as $inv)
+                    <a href="{{ route('sales.invoice.print', $inv->id) }}"
+                       target="_blank"
+                       class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold transition">
+                        <i class="fa-solid fa-print text-[10px]"></i> Print Invoice
+                    </a>
+                    @endforeach
                 </div>
             </div>
         @endif

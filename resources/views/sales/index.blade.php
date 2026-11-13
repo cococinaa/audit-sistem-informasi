@@ -9,11 +9,17 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Penjualan</h2>
-            <p class="text-xs text-gray-500">Kelola alur Order to Cash: Penawaran, Order Penjualan, dan Retur</p>
+            @if(auth()->user()?->role === 'finance')
+                <p class="text-xs text-gray-500">Konfirmasi pembayaran Sales Order yang sudah dikonfirmasi</p>
+            @else
+                <p class="text-xs text-gray-500">Kelola alur Order to Cash: Penawaran, Order Penjualan, dan Retur</p>
+            @endif
         </div>
+        @if(auth()->user()?->role !== 'finance')
         <button onclick="document.getElementById('modalCreateOrder').classList.remove('hidden')" class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
             <i class="fa-solid fa-plus"></i> Buat Order
         </button>
+        @endif
     </div>
 
     <!-- Tabs Navigation matching UI -->
@@ -22,6 +28,7 @@
             <a href="{{ route('sales.index', ['tab' => 'orders']) }}" class="pb-3 border-b-2 {{ $tab === 'orders' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Order Penjualan
             </a>
+            @if(auth()->user()?->role !== 'finance')
             <a href="{{ route('sales.index', ['tab' => 'quotations']) }}" class="pb-3 border-b-2 {{ $tab === 'quotations' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Penawaran (Draft/RFQ)
             </a>
@@ -34,6 +41,7 @@
             <a href="{{ route('sales.index', ['tab' => 'customers']) }}" class="pb-3 border-b-2 {{ $tab === 'customers' ? 'border-[#4B2879] text-[#4B2879]' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
                 Kontak Pelanggan & Credit Limit
             </a>
+            @endif
         </nav>
     </div>
 

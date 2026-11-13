@@ -109,7 +109,27 @@ class InventoryService
         }
 
         $stock->refresh();
-        AuditService::trail('STOCK_REDUCED', 'Inventory', 'InventoryStock', $variantSku, 'on_hand', ['on_hand' => $currentOnHand, 'location' => $locationCode], ['on_hand' => $stock->on_hand, 'location' => $locationCode], "Pengurangan stok {$qty} unit di {$locationCode}.", $actor);
+        AuditService::trail(
+            'STOCK_REDUCED',
+            'Inventory',
+            'InventoryStock',
+            $variantSku,
+            'on_hand',
+            [
+                'on_hand'      => $currentOnHand,
+                'location'     => $locationCode,
+                'product_name' => Product::find($variantSku)?->name ?? $variantSku,
+            ],
+            [
+                'on_hand'      => $stock->on_hand,
+                'location'     => $locationCode,
+                'qty_keluar'   => $qty,
+                'product_name' => Product::find($variantSku)?->name ?? $variantSku,
+                'sisa_stok'    => $stock->on_hand,
+            ],
+            "Stok keluar {$qty} unit [{$variantSku}] " . (Product::find($variantSku)?->name ?? '') . " di {$locationCode}. Sisa: {$stock->on_hand} unit.",
+            $actor
+        );
     }
 
     /**
@@ -119,7 +139,27 @@ class InventoryService
     {
         $stock = self::getOrCreateStock($variantSku, $locationCode);
         $stock->increment('on_hand', $qty);
-        AuditService::trail('STOCK_ADDED', 'Inventory', 'InventoryStock', $variantSku, 'on_hand', ['on_hand' => $stock->on_hand - $qty, 'location' => $locationCode], ['on_hand' => $stock->on_hand, 'location' => $locationCode], "Penambahan stok {$qty} unit di {$locationCode}.", $actor);
+        AuditService::trail(
+            'STOCK_ADDED',
+            'Inventory',
+            'InventoryStock',
+            $variantSku,
+            'on_hand',
+            [
+                'on_hand'      => $stock->on_hand - $qty,
+                'location'     => $locationCode,
+                'product_name' => Product::find($variantSku)?->name ?? $variantSku,
+            ],
+            [
+                'on_hand'      => $stock->on_hand,
+                'location'     => $locationCode,
+                'qty_masuk'    => $qty,
+                'product_name' => Product::find($variantSku)?->name ?? $variantSku,
+                'sisa_stok'    => $stock->on_hand,
+            ],
+            "Stok masuk {$qty} unit [{$variantSku}] " . (Product::find($variantSku)?->name ?? '') . " di {$locationCode}. Total: {$stock->on_hand} unit.",
+            $actor
+        );
     }
 
     /**

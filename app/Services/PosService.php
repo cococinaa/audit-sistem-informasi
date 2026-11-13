@@ -96,12 +96,13 @@ class PosService
                 $totalCogs += ($qty * $cost);
 
                 $processedLines[] = [
-                    'variant_sku' => $product->variant_sku,
-                    'qty' => $qty,
-                    'unit_price' => $price,
-                    'tax_amount' => $lineTax,
-                    'subtotal' => $lineSubtotal,
-                    'total' => $lineTotal,
+                    'variant_sku'  => $product->variant_sku,
+                    'product_name' => $product->name,
+                    'qty'          => $qty,
+                    'unit_price'   => $price,
+                    'tax_amount'   => $lineTax,
+                    'subtotal'     => $lineSubtotal,
+                    'total'        => $lineTotal,
                 ];
 
                 // Deduct stock from STORE-BDG immediately (SR-04, SR-15)
@@ -128,8 +129,15 @@ class PosService
             ]);
 
             foreach ($processedLines as $pl) {
-                $pl['pos_order_id'] = $order->id;
-                PosOrderLine::create($pl);
+                PosOrderLine::create([
+                    'pos_order_id' => $order->id,
+                    'variant_sku'  => $pl['variant_sku'],
+                    'qty'          => $pl['qty'],
+                    'unit_price'   => $pl['unit_price'],
+                    'tax_amount'   => $pl['tax_amount'],
+                    'subtotal'     => $pl['subtotal'],
+                    'total'        => $pl['total'],
+                ]);
             }
 
             // Post Accounting Entry & COGS Entry (F-14, F-16, T-27)
@@ -141,7 +149,26 @@ class PosService
                 $session->increment('recorded_cash_idr', $totalAmount);
             }
 
-            AuditService::trail('POS_ORDER_COMPLETED', 'POS', 'PosOrder', $orderNumber, 'status', null, ['status' => 'paid', 'total' => $totalAmount, 'location' => $locationCode, 'payment_method' => $paymentMethod], "Penjualan POS berhasil di {$locationCode}. Total: Rp " . number_format($totalAmount, 0, ',', '.'), $actor);
+            AuditService::trail(
+                'POS_ORDER_COMPLETED',
+                'POS',
+                'PosOrder',
+                $orderNumber,
+                'status',
+                null,
+                [
+                    'status'         => 'paid',
+                    'total'          => $totalAmount,
+                    'location'       => $locationCode,
+                    'payment_method' => $paymentMethod,
+                    'jumlah_item'    => count($processedLines),
+                    'produk_terjual' => collect($processedLines)->map(fn($l) =>
+                        ($l['product_name'] ?? $l['variant_sku']) . ' x' . $l['qty'] . ' → sisa ' . (InventoryService::getAvailableStock($l['variant_sku'], $locationCode)) . ' unit'
+                    )->join(' | '),
+                ],
+                "Transaksi POS {$orderNumber} selesai di {$locationCode}. Total: Rp " . number_format($totalAmount, 0, ',', '.') . ". Produk: " . collect($processedLines)->map(fn($l) => ($l['product_name'] ?? $l['variant_sku']) . ' x' . $l['qty'])->join(', ') . ".",
+                $actor
+            );
 
             return $order;
         });

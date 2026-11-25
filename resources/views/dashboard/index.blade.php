@@ -145,6 +145,54 @@
         </div>
     </div>
 
+    {{-- Diskon Menunggu Approval (SR-07) --}}
+    @php
+        $pendingDiscountOrders = \App\Models\SalesOrder::with(['customer', 'lines'])
+            ->where('status', 'Draft')
+            ->where('discount_approved', false)
+            ->whereHas('lines', fn($q) => $q->where('discount_percent', '>', 10))
+            ->get();
+    @endphp
+    @if($pendingDiscountOrders->count() > 0)
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-badge-percent text-amber-600 text-base"></i>
+            <div>
+                <div class="text-sm font-bold text-amber-800">
+                    {{ $pendingDiscountOrders->count() }} Sales Order Menunggu Persetujuan Diskon (SR-07)
+                </div>
+                <div class="text-[10px] text-amber-700">Diskon &gt;10% — hanya Owner yang dapat menyetujui</div>
+            </div>
+        </div>
+        <div class="space-y-2">
+            @foreach($pendingDiscountOrders as $so)
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-amber-100 text-xs">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm flex-shrink-0">
+                        <i class="fa-solid fa-tag"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-gray-900 font-mono">{{ $so->order_number }}</div>
+                        <div class="text-[10px] text-gray-500">
+                            {{ $so->customer?->name }} ·
+                            Diskon maks <strong class="text-amber-700">{{ $so->lines->max('discount_percent') }}%</strong> ·
+                            Total Rp {{ number_format($so->total_amount, 0, ',', '.') }}
+                        </div>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('sales.approve-discount', $so->id) }}">
+                    @csrf
+                    <button type="submit"
+                            class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition flex-shrink-0">
+                        <i class="fa-solid fa-check mr-1"></i> Setujui Diskon
+                    </button>
+                </form>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     {{-- Grafik Penjualan 7 Hari --}}
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
         <div class="flex items-center justify-between mb-4">

@@ -40,6 +40,21 @@
             ];
         }
 
+        // SO Draft menunggu approval diskon
+        $pendingDiscount = \App\Models\SalesOrder::where('status', 'Draft')
+            ->where('discount_approved', false)
+            ->whereHas('lines', fn($q) => $q->where('discount_percent', '>', 10))
+            ->count();
+        if ($pendingDiscount > 0) {
+            $notifItems[] = [
+                'type'     => 'danger',
+                'icon'     => 'fa-badge-percent',
+                'title'    => "{$pendingDiscount} SO Menunggu Persetujuan Diskon",
+                'subtitle' => 'Diskon >10% perlu disetujui Owner sebelum bisa dikonfirmasi (SR-07)',
+                'link'     => route('dashboard'),
+            ];
+        }
+
         // Vendor bill posted belum lunas
         $unpaidBills = \App\Models\VendorBill::where('status', 'Posted')
             ->where('residual_amount', '>', 0)->count();

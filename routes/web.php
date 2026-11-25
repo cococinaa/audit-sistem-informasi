@@ -34,11 +34,13 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/', [SalesController::class, 'index'])->name('index');
         Route::post('/store', [SalesController::class, 'store'])->name('store');
         Route::post('/lead/{code}/convert', [SalesController::class, 'convertLead'])->name('convert-lead');
+        Route::post('/lead/store', [SalesController::class, 'storeLead'])->name('lead-store');
         Route::post('/return/store', [SalesController::class, 'storeReturn'])->name('return-store');
         Route::get('/customer/{id}', [SalesController::class, 'customerShow'])->name('customer-show');
         Route::get('/invoice/{invoiceId}/print', [SalesController::class, 'printInvoice'])->name('invoice.print');
         Route::get('/{id}', [SalesController::class, 'show'])->name('show');
         Route::post('/{id}/confirm', [SalesController::class, 'confirm'])->name('confirm');
+        Route::post('/{id}/approve-discount', [SalesController::class, 'approveDiscount'])->name('approve-discount');
         Route::post('/{id}/deliver', [SalesController::class, 'deliver'])->name('deliver');
         Route::post('/{id}/invoice', [SalesController::class, 'invoice'])->name('invoice');
         Route::post('/{id}/cancel', [SalesController::class, 'cancel'])->name('cancel');

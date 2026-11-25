@@ -95,6 +95,55 @@ class SalesController extends Controller
     }
 
     /**
+     * Owner menyetujui diskon >10% pada Sales Order (SR-07)
+     */
+    public function approveDiscount(int $id)
+    {
+        if (!Auth::user()->isOwner()) {
+            return back()->with('error', 'Akses ditolak: Hanya Owner yang dapat menyetujui diskon lebih dari 10%.');
+        }
+
+        $order = SalesOrder::with('lines')->findOrFail($id);
+
+        if ($order->status !== 'Draft') {
+            return back()->with('error', 'Hanya SO berstatus Draft yang dapat disetujui diskonnya.');
+        }
+
+        $maxDiscount = $order->lines->max('discount_percent');
+        if ($maxDiscount <= 10) {
+            return back()->with('error', 'SO ini tidak memiliki diskon lebih dari 10%, tidak perlu approval.');
+        }
+
+        $order->update([
+            'discount_approved'    => true,
+            'discount_approved_by' => Auth::user()->name,
+            'discount_approved_at' => now(),
+        ]);
+
+        $order->lines()->update(['discount_approved' => true]);
+
+        AuditService::log(
+            'DISCOUNT_APPROVED',
+            'SalesOrder',
+            $order->order_number,
+            "Diskon maks {$maxDiscount}% pada SO {$order->order_number} disetujui oleh Owner " . Auth::user()->name . " (SR-07).",
+            Auth::user()
+        );
+
+        AuditService::trail(
+            'SO_DISCOUNT_APPROVED', 'Sales', 'SalesOrder',
+            $order->order_number, 'discount_approved',
+            ['discount_approved' => false],
+            ['discount_approved' => true, 'approved_by' => Auth::user()->name, 'max_discount' => $maxDiscount],
+            "Owner menyetujui diskon {$maxDiscount}% pada SO {$order->order_number}",
+            Auth::user()
+        );
+
+        return redirect()->route('sales.show', $order->id)
+            ->with('success', "Diskon pada SO {$order->order_number} berhasil disetujui! Sales sekarang dapat mengkonfirmasi order.");
+    }
+
+    /**
      * Finance konfirmasi pembayaran SO — wajib sebelum Warehouse bisa kirim barang
      */
     public function confirmPayment(Request $request, int $id)
@@ -220,6 +269,44 @@ class SalesController extends Controller
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Buat Lead baru di CRM Pipeline
+     */
+    public function storeLead(Request $request)
+    {
+        $data = $request->validate([
+            'customer_id'       => 'required|exists:contacts,id',
+            'name'              => 'required|string|max:255',
+            'expected_revenue'  => 'nullable|numeric|min:0',
+        ]);
+
+        $leadCode = 'LEAD' . str_pad(\App\Models\CrmLead::count() + 1, 4, '0', STR_PAD_LEFT);
+
+        // Pastikan lead code unik
+        while (\App\Models\CrmLead::where('lead_code', $leadCode)->exists()) {
+            $leadCode = 'LEAD' . str_pad(\App\Models\CrmLead::max('id') + 2, 4, '0', STR_PAD_LEFT);
+        }
+
+        \App\Models\CrmLead::create([
+            'lead_code'        => $leadCode,
+            'customer_id'      => $data['customer_id'],
+            'name'             => $data['name'],
+            'expected_revenue' => $data['expected_revenue'] ?? 0,
+            'stage'            => 'New',
+        ]);
+
+        AuditService::log(
+            'LEAD_CREATED',
+            'CrmLead',
+            $leadCode,
+            "Lead baru {$leadCode} dibuat untuk pelanggan {$data['customer_id']}: {$data['name']}",
+            Auth::user()
+        );
+
+        return redirect()->route('sales.index', ['tab' => 'crm'])
+            ->with('success', "Lead {$leadCode} berhasil dibuat. Klik 'Konversi ke Quotation' untuk melanjutkan.");
     }
 
     /**

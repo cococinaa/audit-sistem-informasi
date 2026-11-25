@@ -197,6 +197,10 @@
                     <h3 class="text-base font-bold text-gray-900">Pipeline Peluang Penjualan (CRM Kanban)</h3>
                     <p class="text-xs text-gray-500">Konversi Lead ke Quotation dengan idempotensi (F-04, SR-16)</p>
                 </div>
+                <button onclick="document.getElementById('modalNewLead').classList.remove('hidden')"
+                        class="px-4 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i> Tambah Lead Baru
+                </button>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -409,4 +413,66 @@
         </form>
     </div>
 </div>
+
+<!-- Modal Tambah Lead Baru -->
+<div id="modalNewLead" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-star text-purple-500"></i> Tambah Lead Baru
+            </h3>
+            <button onclick="document.getElementById('modalNewLead').classList.add('hidden')"
+                    class="text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('sales.lead-store') }}" class="space-y-3 text-xs">
+            @csrf
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Pelanggan <span class="text-red-500">*</span></label>
+                <select name="customer_id" required
+                        class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+                    <option value="">-- Pilih Pelanggan --</option>
+                    @foreach($customers as $c)
+                        <option value="{{ $c->id }}">{{ $c->id }} — {{ $c->name }} ({{ $c->city }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Nama / Deskripsi Lead <span class="text-red-500">*</span></label>
+                <input type="text" name="name" required
+                       placeholder="Contoh: Pengadaan Seragam PT Pasar Lokal"
+                       class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400">
+            </div>
+
+            <div>
+                <label class="block font-semibold text-gray-700 mb-1">Estimasi Pendapatan (Rp)</label>
+                <input type="number" name="expected_revenue" value="0" min="0"
+                       class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 font-mono">
+            </div>
+
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 text-[10px] text-purple-700">
+                <i class="fa-solid fa-info-circle mr-1"></i>
+                Lead akan masuk ke stage <strong>New</strong>. Setelah dibuat, klik
+                <strong>"Konversi ke Quotation"</strong> untuk membuat Sales Order.
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2 border-t border-gray-100">
+                <button type="button"
+                        onclick="document.getElementById('modalNewLead').classList.add('hidden')"
+                        class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl font-semibold hover:bg-gray-200 transition">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-5 py-2 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-xl font-semibold shadow transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Simpan Lead
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection

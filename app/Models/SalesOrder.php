@@ -20,6 +20,9 @@ class SalesOrder extends Model
         'payment_confirmed_by',
         'payment_confirmed_at',
         'payment_note',
+        'discount_approved',
+        'discount_approved_by',
+        'discount_approved_at',
         'subtotal',
         'tax_amount',
         'total_amount',
@@ -29,8 +32,10 @@ class SalesOrder extends Model
     protected $casts = [
         'locked'               => 'boolean',
         'payment_confirmed'    => 'boolean',
+        'discount_approved'    => 'boolean',
         'order_date'           => 'date',
         'payment_confirmed_at' => 'datetime',
+        'discount_approved_at' => 'datetime',
     ];
 
     public function customer()

@@ -174,9 +174,18 @@ class SalesService
         // 1. SR-07: Discount Policy Check
         foreach ($order->lines as $line) {
             if ($line->discount_percent > 10) {
-                if (!$actor || !$actor->isOwner()) {
+                // Cek apakah Owner sudah approve diskon di level SO
+                if (!$order->discount_approved && (!$actor || !$actor->isOwner())) {
                     AuditService::trail('REJECT_DISCOUNT_NO_APPROVAL', 'Sales', 'SalesOrder', $order->order_number, 'discount_percent', ['discount' => $line->discount_percent, 'sku' => $line->variant_sku], null, "Diskon {$line->discount_percent}% melebihi 10% tanpa persetujuan Owner (SR-07).", $actor);
                     throw new Exception("Konfirmasi diblok: Diskon per baris ({$line->discount_percent}%) melebihi 10% dan memerlukan persetujuan Owner sebelum konfirmasi (SR-07).");
+                }
+                // Jika actor adalah Owner, auto-approve saat konfirmasi
+                if ($actor && $actor->isOwner() && !$order->discount_approved) {
+                    $order->update([
+                        'discount_approved'    => true,
+                        'discount_approved_by' => $actor->name,
+                        'discount_approved_at' => now(),
+                    ]);
                 }
             }
         }

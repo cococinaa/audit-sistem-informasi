@@ -48,6 +48,49 @@
                     </form>
                 @endif
 
+                {{-- Owner: Setujui Diskon >10% jika belum disetujui --}}
+                @if($order->status === 'Draft' && auth()->user()?->isOwner())
+                    @php $maxDisc = $order->lines->max('discount_percent'); @endphp
+                    @if($maxDisc > 10 && !$order->discount_approved)
+                        <form method="POST" action="{{ route('sales.approve-discount', $order->id) }}">
+                            @csrf
+                            <button type="submit"
+                                    class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                <i class="fa-solid fa-badge-percent mr-1"></i> Setujui Diskon {{ $maxDisc }}% (SR-07)
+                            </button>
+                        </form>
+                    @elseif($maxDisc > 10 && $order->discount_approved)
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-amber-800">
+                            <i class="fa-solid fa-check text-amber-500"></i>
+                            Diskon {{ $maxDisc }}% Disetujui
+                        </div>
+                        <form method="POST" action="{{ route('sales.confirm', $order->id) }}">
+                            @csrf
+                            <button type="submit" class="px-4 py-1.5 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                <i class="fa-solid fa-check mr-1"></i> Konfirmasi Order
+                            </button>
+                        </form>
+                    @elseif($order->status === 'Draft')
+                        <form method="POST" action="{{ route('sales.confirm', $order->id) }}">
+                            @csrf
+                            <button type="submit" class="px-4 py-1.5 bg-[#4B2879] hover:bg-[#3D1E64] text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                <i class="fa-solid fa-check mr-1"></i> Konfirmasi Order
+                            </button>
+                        </form>
+                    @endif
+                @endif
+
+                {{-- Sales: info jika diskon >10% belum disetujui Owner --}}
+                @if($order->status === 'Draft' && auth()->user()?->role === 'sales')
+                    @php $maxDisc = $order->lines->max('discount_percent'); @endphp
+                    @if($maxDisc > 10 && !$order->discount_approved)
+                        <div class="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-amber-800">
+                            <i class="fa-solid fa-clock text-amber-500"></i>
+                            Menunggu Persetujuan Diskon {{ $maxDisc }}% dari Owner
+                        </div>
+                    @endif
+                @endif
+
                 {{-- Finance: Konfirmasi Pembayaran --}}
                 @if($order->status === 'Confirmed' && !$order->payment_confirmed)
                     @if(auth()->user()?->role === 'finance' || auth()->user()?->isOwner())

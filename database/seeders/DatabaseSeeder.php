@@ -14,7 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $driver = DB::getDriverName();
+        // Disable foreign key constraints during seeding (MySQL syntax)
+        DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
 
         // Truncate all tables (skip if table doesn't exist)
         $tables = [
@@ -30,29 +31,13 @@ class DatabaseSeeder extends Seeder
             'vendor_pricelist', 'contacts_vendors', 'contacts_customers'
         ];
 
-        if ($driver === 'pgsql') {
-            $existingTables = array_filter($tables, fn ($t) => \Illuminate\Support\Facades\Schema::hasTable($t));
-            if (!empty($existingTables)) {
-                $quoted = implode(', ', array_map(fn ($t) => "\"{$t}\"", $existingTables));
-                DB::statement("TRUNCATE TABLE {$quoted} RESTART IDENTITY CASCADE");
+        foreach ($tables as $table) {
+            if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                DB::table($table)->truncate();
             }
-        } elseif ($driver === 'mysql' || $driver === 'mariadb') {
-            DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
-            foreach ($tables as $table) {
-                if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
-                    DB::table($table)->truncate();
-                }
-            }
-            DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
-        } else {
-            \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
-            foreach ($tables as $table) {
-                if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
-                    DB::table($table)->truncate();
-                }
-            }
-            \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
         }
+
+        DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
 
         // 1. Users (Roles: Owner, Sales, Warehouse, Procurement, Finance, Cashier)
         $users = [

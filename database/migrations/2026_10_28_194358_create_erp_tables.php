@@ -19,29 +19,16 @@ return new class extends Migration
         // Helper: safely add a column only if it doesn't exist
         $addColIfMissing = function (string $table, string $column, string $definition) {
             if (!Schema::hasColumn($table, $column)) {
-                if (DB::getDriverName() === 'pgsql') {
-                    $pgDef = preg_replace('/\s+AFTER\s+`?[^`\s]+`?/i', '', $definition);
-                    DB::statement("ALTER TABLE \"{$table}\" ADD COLUMN \"{$column}\" {$pgDef}");
-                } else {
-                    DB::statement("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
-                }
+                DB::statement("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
             }
         };
 
         // ──────────────────────────────────────────────────────────────
         // 1. ALTER users — add role columns (users table from default migration)
         // ──────────────────────────────────────────────────────────────
-        Schema::table('users', function (Blueprint $table) {
-            if (!Schema::hasColumn('users', 'role')) {
-                $table->string('role')->default('owner')->after('email');
-            }
-            if (!Schema::hasColumn('users', 'employee_code')) {
-                $table->string('employee_code')->nullable()->after('role');
-            }
-            if (!Schema::hasColumn('users', 'department')) {
-                $table->string('department')->nullable()->after('employee_code');
-            }
-        });
+        $addColIfMissing('users', 'role', "VARCHAR(255) DEFAULT 'owner' AFTER `email`");
+        $addColIfMissing('users', 'employee_code', "VARCHAR(255) NULL AFTER `role`");
+        $addColIfMissing('users', 'department', "VARCHAR(255) NULL AFTER `employee_code`");
 
         // ──────────────────────────────────────────────────────────────
         // 2. CREATE contacts — unified table for FK references from operational tables
@@ -368,7 +355,7 @@ return new class extends Migration
         }
 
         // tax_rates: change decimal columns to varchar for seeder compatibility
-        if (Schema::hasTable('tax_rates') && DB::getDriverName() === 'mysql') {
+        if (Schema::hasTable('tax_rates')) {
             try {
                 DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
                 DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");

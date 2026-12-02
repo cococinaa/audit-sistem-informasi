@@ -189,6 +189,7 @@
                             <th class="py-2.5 px-3 text-right">Total Tagihan</th>
                             <th class="py-2.5 px-3 text-right">Sisa Tagihan (Residual)</th>
                             <th class="py-2.5 px-3 text-center">Status</th>
+                            <th class="py-2.5 px-3 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -214,6 +215,13 @@
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $bill->status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800' }}">
                                         {{ $bill->status }}
                                     </span>
+                                </td>
+                                <td class="py-3 px-3 text-center">
+                                    <a href="{{ route('accounting.bill.print', $bill->id) }}"
+                                       target="_blank"
+                                       class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-[10px] font-semibold transition">
+                                        <i class="fa-solid fa-print mr-1"></i>Print
+                                    </a>
                                 </td>
                             </tr>
                         @empty
@@ -633,6 +641,78 @@
 {{-- Hidden form untuk delete --}}
 <form id="formDeleteCustomer" method="POST" action="" class="hidden">@csrf</form>
 
+{{-- Modal Print Vendor Bill --}}
+<div id="modalPrintBill" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+        {{-- Print area --}}
+        <div id="printBillArea" class="p-6 font-mono text-xs text-gray-800">
+            <div class="text-center border-b border-dashed border-gray-300 pb-4 mb-4">
+                <div class="font-serif font-black text-xl tracking-wider text-purple-900">RONA STUDIO</div>
+                <div class="text-[10px] text-gray-500 font-sans">PT Rona Busana Nusantara</div>
+                <div class="text-[11px] font-bold text-gray-700 mt-1">VENDOR BILL / TAGIHAN PEMASOK</div>
+            </div>
+
+            <div class="space-y-1 text-[11px] mb-4">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">No. Bill:</span>
+                    <span class="font-bold" id="pbBillNumber">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">PO Terkait:</span>
+                    <span id="pbPoNumber">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Pemasok:</span>
+                    <span class="font-bold" id="pbVendor">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Tanggal:</span>
+                    <span id="pbDate">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Status:</span>
+                    <span class="font-bold" id="pbStatus">-</span>
+                </div>
+            </div>
+
+            <div class="border-t border-dashed border-gray-300 pt-3 space-y-1 text-[11px]">
+                <div class="flex justify-between">
+                    <span>Subtotal (DPP):</span>
+                    <span id="pbSubtotal">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>PPN 11%:</span>
+                    <span id="pbTax">-</span>
+                </div>
+                <div class="flex justify-between font-bold text-xs border-t border-gray-300 pt-1 mt-1">
+                    <span>TOTAL TAGIHAN:</span>
+                    <span id="pbTotal">-</span>
+                </div>
+                <div class="flex justify-between text-amber-700">
+                    <span>Sisa Belum Dibayar:</span>
+                    <span id="pbResidual">-</span>
+                </div>
+            </div>
+
+            <div class="text-center text-[9px] text-gray-400 font-sans mt-4 pt-3 border-t border-dashed border-gray-200">
+                Dokumen ini diterbitkan otomatis oleh sistem ERP Rona Studio
+            </div>
+        </div>
+
+        {{-- Buttons (tidak ikut print) --}}
+        <div class="flex gap-2 p-4 bg-gray-50 border-t border-gray-100 no-print">
+            <button onclick="window.print()"
+                    class="flex-1 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Cetak
+            </button>
+            <button onclick="document.getElementById('modalPrintBill').classList.add('hidden')"
+                    class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     function togglePaymentTarget() {
         const type = document.getElementById('paymentTypeSelect').value;
@@ -667,3 +747,26 @@
     }
 </script>
 @endsection
+
+<style>
+@media print {
+    body * { visibility: hidden; }
+    #printBillArea, #printBillArea * { visibility: visible; }
+    #printBillArea { position: fixed; left: 0; top: 0; width: 100%; }
+    .no-print { display: none !important; }
+}
+</style>
+<script>
+function printBill(id, billNumber, vendor, date, subtotal, tax, total, residual, status, poNumber) {
+    document.getElementById('pbBillNumber').textContent = billNumber;
+    document.getElementById('pbPoNumber').textContent = poNumber || '-';
+    document.getElementById('pbVendor').textContent = vendor;
+    document.getElementById('pbDate').textContent = date;
+    document.getElementById('pbStatus').textContent = status;
+    document.getElementById('pbSubtotal').textContent = 'Rp ' + Number(subtotal).toLocaleString('id-ID');
+    document.getElementById('pbTax').textContent = 'Rp ' + Number(tax).toLocaleString('id-ID');
+    document.getElementById('pbTotal').textContent = 'Rp ' + Number(total).toLocaleString('id-ID');
+    document.getElementById('pbResidual').textContent = 'Rp ' + Number(residual).toLocaleString('id-ID');
+    document.getElementById('modalPrintBill').classList.remove('hidden');
+}
+</script>

@@ -38,6 +38,17 @@ class AccountingController extends Controller
         return view('accounting.index', compact('entries', 'invoices', 'bills', 'payments', 'accounts', 'customers', 'tab', 'search'));
     }
 
+    public function printBill(int $id)
+    {
+        // Finance, Owner, Procurement, Master Admin boleh lihat/print vendor bill
+        if (!Auth::user()->isFinance() && !Auth::user()->isOwner() && !Auth::user()->isProcurement()) {
+            abort(403, 'Akses ditolak: Hanya Finance, Owner, atau Procurement yang dapat melihat Vendor Bill.');
+        }
+
+        $bill = \App\Models\VendorBill::with(['vendor', 'lines.product', 'purchaseOrder', 'stockReceipt'])->findOrFail($id);
+        return view('accounting.bill-print', compact('bill'));
+    }
+
     public function registerPayment(Request $request)
     {
         $data = $request->validate([

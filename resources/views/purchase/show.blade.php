@@ -115,15 +115,36 @@
         @endif
 
         @if($order->bills->count() > 0)
-            <div class="bg-white px-3.5 py-2 rounded-xl border border-gray-200 shadow-sm flex items-center gap-2.5 text-xs">
-                <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs">
+            @foreach($order->bills as $bill)
+            <div class="bg-white px-3.5 py-2 rounded-xl border border-emerald-200 shadow-sm flex items-center gap-2.5 text-xs">
+                <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs flex-shrink-0">
                     <i class="fa-solid fa-receipt"></i>
                 </div>
-                <div>
+                <div class="flex-1 min-w-0">
                     <div class="text-[10px] text-gray-400 font-semibold uppercase">Vendor Bill</div>
-                    <div class="font-mono font-bold text-gray-800">{{ $order->bills->pluck('bill_number')->join(', ') }}</div>
+                    <div class="font-mono font-bold text-gray-800">{{ $bill->bill_number }}</div>
+                    <div class="text-[10px] text-gray-500">
+                        Total: Rp {{ number_format($bill->total_amount, 0, ',', '.') }} ·
+                        <span class="{{ $bill->status === 'Paid' ? 'text-emerald-600' : 'text-amber-600' }} font-semibold">{{ $bill->status }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    {{-- Procurement & Finance & Owner bisa lihat & print bill --}}
+                    <a href="{{ route('accounting.bill.print', $bill->id) }}"
+                       target="_blank"
+                       class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-semibold transition">
+                        <i class="fa-solid fa-print mr-1"></i>Lihat & Print
+                    </a>
+                    {{-- Hanya Finance/Owner yang bisa proses pembayaran --}}
+                    @if(auth()->user()?->isFinance() || auth()->user()?->isOwner())
+                    <a href="{{ route('accounting.index', ['tab' => 'bills']) }}"
+                       class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-[10px] font-semibold transition">
+                        <i class="fa-solid fa-money-bill-wave mr-1"></i>Bayar
+                    </a>
+                    @endif
                 </div>
             </div>
+            @endforeach
         @endif
     </div>
 

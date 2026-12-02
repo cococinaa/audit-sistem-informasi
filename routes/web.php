@@ -84,5 +84,6 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('/customer/store', [AccountingController::class, 'storeCustomer'])->name('customer-store');
         Route::post('/customer/{id}/update', [AccountingController::class, 'updateCustomer'])->name('customer-update');
         Route::post('/customer/{id}/delete', [AccountingController::class, 'deleteCustomer'])->name('customer-delete');
+        Route::get('/bill/{id}/print', [AccountingController::class, 'printBill'])->name('bill.print');
     });
 });

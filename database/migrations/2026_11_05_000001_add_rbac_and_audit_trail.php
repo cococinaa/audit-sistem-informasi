@@ -9,8 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Update users.role enum to include master_admin and auditor
-        DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(30) DEFAULT 'owner'");
+        // 1. Update users.role column to VARCHAR(30) with default 'owner'
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('role', 30)->default('owner')->change();
+        });
 
         // 2. Create audit_trails table (Auditor only — before/after detail)
         if (!Schema::hasTable('audit_trails')) {

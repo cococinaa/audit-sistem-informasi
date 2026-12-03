@@ -19,7 +19,12 @@ return new class extends Migration
         // Helper: safely add a column only if it doesn't exist
         $addColIfMissing = function (string $table, string $column, string $definition) {
             if (!Schema::hasColumn($table, $column)) {
-                DB::statement("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
+                if (DB::getDriverName() === 'pgsql') {
+                    $pgDef = preg_replace('/\s+AFTER\s+[`"]?\w+[`"]?/i', '', $definition);
+                    DB::statement("ALTER TABLE \"{$table}\" ADD COLUMN \"{$column}\" {$pgDef}");
+                } else {
+                    DB::statement("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
+                }
             }
         };
 
@@ -98,7 +103,11 @@ return new class extends Migration
             $addColIfMissing('warehouses_locations', 'created_at', "TIMESTAMP NULL");
             $addColIfMissing('warehouses_locations', 'updated_at', "TIMESTAMP NULL");
             if (Schema::hasColumn('warehouses_locations', 'usage_type')) {
-                DB::statement('UPDATE warehouses_locations SET `usage` = usage_type WHERE `usage` IS NULL');
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::statement('UPDATE warehouses_locations SET "usage" = usage_type WHERE "usage" IS NULL');
+                } else {
+                    DB::statement('UPDATE warehouses_locations SET `usage` = usage_type WHERE `usage` IS NULL');
+                }
             }
         }
 

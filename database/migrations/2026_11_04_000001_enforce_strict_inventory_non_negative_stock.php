@@ -63,6 +63,18 @@ return new class extends Migration
                     END IF;
                 END
             ');
+        } elseif ($driver === 'pgsql') {
+            try {
+                DB::statement('ALTER TABLE inventory_stocks ADD CONSTRAINT chk_inventory_on_hand_non_negative CHECK (on_hand >= 0)');
+            } catch (\Throwable $e) {
+                // constraint might already exist
+            }
+
+            try {
+                DB::statement('ALTER TABLE inventory_stocks ADD CONSTRAINT chk_inventory_reserved_non_negative CHECK (reserved >= 0)');
+            } catch (\Throwable $e) {
+                // constraint might already exist
+            }
         }
     }
 
@@ -83,6 +95,14 @@ return new class extends Migration
 
             try {
                 DB::statement('ALTER TABLE inventory_stocks DROP CHECK chk_inventory_reserved_non_negative');
+            } catch (\Throwable $e) {}
+        } elseif ($driver === 'pgsql') {
+            try {
+                DB::statement('ALTER TABLE inventory_stocks DROP CONSTRAINT IF EXISTS chk_inventory_on_hand_non_negative');
+            } catch (\Throwable $e) {}
+
+            try {
+                DB::statement('ALTER TABLE inventory_stocks DROP CONSTRAINT IF EXISTS chk_inventory_reserved_non_negative');
             } catch (\Throwable $e) {}
         }
     }

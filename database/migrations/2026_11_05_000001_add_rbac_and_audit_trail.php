@@ -10,7 +10,11 @@ return new class extends Migration
     public function up(): void
     {
         // 1. Update users.role enum to include master_admin and auditor
-        DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(30) DEFAULT 'owner'");
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(30), ALTER COLUMN role SET DEFAULT 'owner'");
+        } else {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(30) DEFAULT 'owner'");
+        }
 
         // 2. Create audit_trails table (Auditor only — before/after detail)
         if (!Schema::hasTable('audit_trails')) {

@@ -310,11 +310,13 @@ return new class extends Migration
                 $table->timestamps();
             });
         } else {
-            try {
-                DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
-                DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
-                DB::statement("ALTER TABLE tax_rates MODIFY effective_rate VARCHAR(20) DEFAULT '11%'");
-            } catch (\Throwable $e) {}
+            if (DB::getDriverName() === 'mysql') {
+                try {
+                    DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
+                    DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
+                    DB::statement("ALTER TABLE tax_rates MODIFY effective_rate VARCHAR(20) DEFAULT '11%'");
+                } catch (\Throwable $e) {}
+            }
             $addColIfMissing('tax_rates', 'created_at', "TIMESTAMP NULL");
             $addColIfMissing('tax_rates', 'updated_at', "TIMESTAMP NULL");
         }
@@ -363,8 +365,8 @@ return new class extends Migration
             }
         }
 
-        // tax_rates: change decimal columns to varchar for seeder compatibility
-        if (Schema::hasTable('tax_rates')) {
+        // tax_rates: change decimal columns to varchar for seeder compatibility (MySQL legacy DB only)
+        if (DB::getDriverName() === 'mysql' && Schema::hasTable('tax_rates')) {
             try {
                 DB::statement("ALTER TABLE tax_rates MODIFY formal_rate VARCHAR(20) DEFAULT '12%'");
                 DB::statement("ALTER TABLE tax_rates MODIFY tax_base_factor VARCHAR(20) DEFAULT '11/12'");
